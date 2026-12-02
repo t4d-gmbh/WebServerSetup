@@ -208,6 +208,96 @@
           - (netbird_tcp_service.content | from_json).status == 'enabled'
         fail_msg: "NetBird proxy TCP service is not enabled: {{ netbird_tcp_service.json | default(netbird_tcp_service) }}"
 
+    - name: Read all Traefik HTTP routers
+      ansible.builtin.uri:
+        url: https://127.0.0.1/api/http/routers
+        headers:
+          Host: traefik.test.example.com
+        validate_certs: false
+        return_content: true
+      register: netbird_http_routers
+      retries: 30
+      delay: 2
+      until: >-
+        netbird_http_routers.status == 200 and
+        'netbird-dashboard@docker' in netbird_http_routers.content and
+        'netbird-grpc@docker' in netbird_http_routers.content and
+        'netbird-backend@docker' in netbird_http_routers.content
+
+    - name: Assert all NetBird HTTP routers are enabled
+      ansible.builtin.assert:
+        that:
+          - netbird_http_routers.json | rejectattr('status', 'equalto', 'enabled') | list | length == 0
+        fail_msg: >-
+          One or more NetBird HTTP routers are not enabled:
+          {{ netbird_http_routers.json | rejectattr('status', 'equalto', 'enabled') | list }}
+
+    - name: Read all Traefik HTTP services
+      ansible.builtin.uri:
+        url: https://127.0.0.1/api/http/services
+        headers:
+          Host: traefik.test.example.com
+        validate_certs: false
+        return_content: true
+      register: netbird_http_services
+      retries: 30
+      delay: 2
+      until: netbird_http_services.status == 200
+
+    - name: Assert all NetBird HTTP services are enabled
+      ansible.builtin.assert:
+        that:
+          - "'netbird-server@docker' in netbird_http_services.content"
+          - "'netbird-server-h2c@docker' in netbird_http_services.content"
+          - netbird_http_services.json | selectattr('name', 'match', '^netbird') | rejectattr('status', 'equalto', 'enabled') | list | length == 0
+        fail_msg: >-
+          One or more NetBird HTTP services are not enabled:
+          {{ netbird_http_services.json | selectattr('name', 'match', '^netbird') | rejectattr('status', 'equalto', 'enabled') | list }}
+
+    - name: Read all Traefik TCP routers
+      ansible.builtin.uri:
+        url: https://127.0.0.1/api/tcp/routers
+        headers:
+          Host: traefik.test.example.com
+        validate_certs: false
+        return_content: true
+      register: netbird_tcp_routers
+      retries: 30
+      delay: 2
+      until: >-
+        netbird_tcp_routers.status == 200 and
+        'netbird-proxy@docker' in netbird_tcp_routers.content
+
+    - name: Assert all NetBird TCP routers are enabled
+      ansible.builtin.assert:
+        that:
+          - netbird_tcp_routers.json | rejectattr('status', 'equalto', 'enabled') | list | length == 0
+        fail_msg: >-
+          One or more NetBird TCP routers are not enabled:
+          {{ netbird_tcp_routers.json | rejectattr('status', 'equalto', 'enabled') | list }}
+
+    - name: Read all Traefik TCP services
+      ansible.builtin.uri:
+        url: https://127.0.0.1/api/tcp/services
+        headers:
+          Host: traefik.test.example.com
+        validate_certs: false
+        return_content: true
+      register: netbird_tcp_services
+      retries: 30
+      delay: 2
+      until: >-
+        netbird_tcp_services.status == 200 and
+        'netbird-proxy-tls@docker' in netbird_tcp_services.content
+
+    - name: Assert all NetBird TCP services are enabled
+      ansible.builtin.assert:
+        that:
+          - netbird_tcp_services.json | rejectattr('status', 'equalto', 'enabled') | list | length == 0
+        fail_msg: >-
+          One or more NetBird TCP services are not enabled:
+          {{ netbird_tcp_services.json | rejectattr('status', 'equalto', 'enabled') | list }}
+
     - name: Assert traefik is running
       ansible.builtin.assert:
         that:
