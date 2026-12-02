@@ -95,6 +95,18 @@
           - authentik_worker_restarts.stdout | int == 0
         fail_msg: "Authentik worker restarted {{ authentik_worker_restarts.stdout }} time(s)"
 
+    # Traefik excludes containers whose Docker health is still starting or
+    # unhealthy, so wait for the Authentik image healthcheck before asserting
+    # that its Docker-provider routers and services exist.
+    - name: Wait for Authentik server to become healthy
+      ansible.builtin.command:
+        cmd: docker inspect --format '{% raw %}{{.State.Health.Status}}{% endraw %}' authentik-server
+      register: authentik_server_health
+      changed_when: false
+      retries: 60
+      delay: 2
+      until: authentik_server_health.stdout == 'healthy'
+
     - name: Read Traefik HTTP routers
       ansible.builtin.uri:
         url: https://127.0.0.1/api/http/routers
@@ -103,7 +115,7 @@
         validate_certs: false
         return_content: true
       register: traefik_routers
-      retries: 10
+      retries: 30
       delay: 2
       until: >-
         traefik_routers.status == 200 and
@@ -128,7 +140,7 @@
         validate_certs: false
         return_content: true
       register: traefik_services
-      retries: 10
+      retries: 30
       delay: 2
       until: >-
         traefik_services.status == 200 and
