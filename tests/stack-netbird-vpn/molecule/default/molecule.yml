@@ -31,6 +31,8 @@ provisioner:
         server_url: "https://nb.test.example.com"
         netbird_proxy_enabled: true
         netbird_proxy_domain: "proxy.test.example.com"
+        netbird_proxy_sni_excludes:
+          - "traefik.test.example.com"
         dns_provider: infomaniak
         email: "test@example.com"
         # traefik
