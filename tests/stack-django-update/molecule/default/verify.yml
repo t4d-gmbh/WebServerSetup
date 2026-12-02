@@ -32,6 +32,7 @@
       ansible.builtin.command:
         cmd: /opt/testapp/venv/bin/python /opt/testapp/manage.py showmigrations core
         chdir: /opt/testapp
+      become: true
       become_user: django
       register: migrations
       changed_when: false
