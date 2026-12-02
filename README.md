@@ -24,6 +24,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
   <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/compound-analytics-stack.yml">
     <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/compound-analytics-stack.yml?label=R%20Analytics%20Stack" alt="R Analytics Stack">
   </a>
+  <a href="https://github.com/t4d-gmbh/WebServerSetup/releases">
+    <img src="https://img.shields.io/github/downloads/t4d-gmbh/WebServerSetup/total?label=release%20downloads" alt="Release downloads">
+  </a>
 
 </p>
 <h1>Web Server Setup</h1>
@@ -39,6 +42,42 @@ SPDX-License-Identifier: GPL-3.0-or-later
 <!-- README-header -->
 
 This Ansible collection provides a set of roles designed to automate the setup and management of web servers, specifically tailored for deploying Django applications. The collection includes roles for user initialization, server hardening, PostgreSQL setup, SSL certificate management, Nginx configuration, web application installation, Gunicorn setup, and application updates, as well as container management with Docker, Headscale, and Traefik.
+
+## Installation
+
+Install the latest release directly from GitHub:
+
+```bash
+ansible-galaxy collection install \
+  https://github.com/t4d-gmbh/WebServerSetup/releases/latest/download/t4d-WebServerSetup.tar.gz
+```
+
+To pin a specific release, replace `<tag>` with the release tag you want (see [Releases](https://github.com/t4d-gmbh/WebServerSetup/releases)):
+
+```bash
+ansible-galaxy collection install \
+  "https://github.com/t4d-gmbh/WebServerSetup/releases/download/<tag>/t4d-WebServerSetup-<tag>.tar.gz"
+```
+
+Or add it to `requirements.yml`:
+
+```yaml
+collections:
+  - name: https://github.com/t4d-gmbh/WebServerSetup/releases/latest/download/t4d-WebServerSetup.tar.gz
+    type: url
+```
+
+For development against the latest `main`, install from Git:
+
+```yaml
+collections:
+  - name: t4d.WebServerSetup
+    type: git
+    source: https://github.com/t4d-gmbh/WebServerSetup.git
+    version: main
+```
+
+> **Note:** Use the attached `t4d-WebServerSetup*.tar.gz` release assets. GitHub's automatically generated source archives are not valid Ansible collection artifacts.
 
 ## Integration Tests
 
@@ -99,7 +138,7 @@ These compound tests verify that roles work together correctly as full deploymen
     Installs and configures OpenCPU as a Docker container with Traefik integration and optional Authentik authentication.
 
 ## Usage Examples
-You find more complete usage examples under `examples/`.
+You find more complete usage examples under `examples/`. Install the collection as described in [Installation](#installation) before running them.
 
 ### Initial Setup
 This assumes a vanilla Ubuntu instance on which the user `ansible` will be set up and will get access with an SSH key that you must provide with the `public_key_path` argument.

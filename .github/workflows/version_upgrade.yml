@@ -173,12 +173,37 @@ jobs:
           echo "Updated galaxy.yml to version ${{ steps.version.outputs.version }}"
           grep '^version:' galaxy.yml
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ansible-core
+        run: pip install ansible-core
+
+      - name: Build collection artifact
+        id: build
+        run: |
+          mkdir -p "${RUNNER_TEMP}/dist"
+          ansible-galaxy collection build --output-path "${RUNNER_TEMP}/dist"
+
+          ARTIFACT=$(find "${RUNNER_TEMP}/dist" -maxdepth 1 \
+            -iname 't4d-WebServerSetup-*.tar.gz' -print -quit)
+          if [ -z "${ARTIFACT}" ]; then
+            echo "No collection artifact found in ${RUNNER_TEMP}/dist" >&2
+            exit 1
+          fi
+          cp "${ARTIFACT}" "${RUNNER_TEMP}/dist/t4d-WebServerSetup.tar.gz"
+
+          echo "artifact=${ARTIFACT}" >> "$GITHUB_OUTPUT"
+          ls -lh "${RUNNER_TEMP}/dist"
+
       - name: Commit version bump to main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add galaxy.yml
-          git commit -m "release: bump version to ${{ steps.version.outputs.version }}"
+          git commit -m "release: bump version to ${{ steps.version.outputs.version }} [skip ci]"
           git push origin main
 
       - name: Create and push tag
@@ -191,5 +216,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${{ steps.version.outputs.version }}" \
+            "${{ steps.build.outputs.artifact }}" \
+            "${RUNNER_TEMP}/dist/t4d-WebServerSetup.tar.gz" \
+            --verify-tag \
             --title "Release ${{ steps.version.outputs.version }}" \
             --notes "Release ${{ steps.version.outputs.version }}"
