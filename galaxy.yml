@@ -18,3 +18,14 @@ tags:
   - database
   - vpn
   - netbird
+build_ignore:
+  - .ansible-lint
+  - .github
+  - .gitignore
+  - .yamllint
+  - AGENTS.md
+  - PLAN.md
+  - REUSE.toml
+  - dist
+  - tests
+  - roles/*/molecule
