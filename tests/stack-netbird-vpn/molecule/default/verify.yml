@@ -158,7 +158,7 @@
 
     - name: Read NetBird proxy TCP router
       ansible.builtin.uri:
-        url: https://127.0.0.1/api/tcp/routers/netbird-proxy%40docker
+        url: https://traefik.test.example.com/api/tcp/routers/netbird-proxy%40docker
         headers:
           Host: traefik.test.example.com
         validate_certs: false
@@ -184,7 +184,7 @@
 
     - name: Read NetBird proxy TCP service
       ansible.builtin.uri:
-        url: https://127.0.0.1/api/tcp/services/netbird-proxy-tls%40docker
+        url: https://traefik.test.example.com/api/tcp/services/netbird-proxy-tls%40docker
         headers:
           Host: traefik.test.example.com
         validate_certs: false
@@ -210,7 +210,7 @@
 
     - name: Read all Traefik HTTP routers
       ansible.builtin.uri:
-        url: https://127.0.0.1/api/http/routers
+        url: https://traefik.test.example.com/api/http/routers
         headers:
           Host: traefik.test.example.com
         validate_certs: false
@@ -234,7 +234,7 @@
 
     - name: Read all Traefik HTTP services
       ansible.builtin.uri:
-        url: https://127.0.0.1/api/http/services
+        url: https://traefik.test.example.com/api/http/services
         headers:
           Host: traefik.test.example.com
         validate_certs: false
@@ -256,7 +256,7 @@
 
     - name: Read all Traefik TCP routers
       ansible.builtin.uri:
-        url: https://127.0.0.1/api/tcp/routers
+        url: https://traefik.test.example.com/api/tcp/routers
         headers:
           Host: traefik.test.example.com
         validate_certs: false
@@ -278,7 +278,7 @@
 
     - name: Read all Traefik TCP services
       ansible.builtin.uri:
-        url: https://127.0.0.1/api/tcp/services
+        url: https://traefik.test.example.com/api/tcp/services
         headers:
           Host: traefik.test.example.com
         validate_certs: false

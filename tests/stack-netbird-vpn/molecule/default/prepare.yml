@@ -11,6 +11,14 @@
         name: testuser
         state: present
 
+    # The NetBird proxy uses a HostSNI(*) catch-all, so the Traefik API must be
+    # reached via its excluded hostname to avoid being intercepted as SNI.
+    - name: Map Traefik test hostname to localhost
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        line: "127.0.0.1 traefik.test.example.com"
+        state: present
+
     - name: Install Docker SDK for Python (needed by community.docker modules)
       ansible.builtin.apt:
         name:
