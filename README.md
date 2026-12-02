@@ -16,22 +16,24 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/stack-container-platform-auth.yml?label=Container%20Platform%20%2B%20Auth" alt="Container Platform + Auth">
   </a>
   <br>
+  <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/stack-headscale-vpn.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/stack-headscale-vpn.yml?label=Headscale%20VPN" alt="Headscale VPN">
+  </a>
+  <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/stack-netbird-vpn.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/stack-netbird-vpn.yml?label=NetBird%20VPN" alt="NetBird VPN">
+  </a>
+  <br>
   <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/stack-django-webapp.yml">
     <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/stack-django-webapp.yml?label=Django%20Web%20App" alt="Django Web App">
   </a>
   <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/stack-django-update.yml">
     <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/stack-django-update.yml?label=Django%20Update" alt="Django Update">
   </a>
-  <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/stack-netbird-vpn.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/stack-netbird-vpn.yml?label=NetBird%20VPN" alt="NetBird VPN">
-  </a>
   <br>
   <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/stack-r-analytics.yml">
     <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/stack-r-analytics.yml?label=R%20Analytics" alt="R Analytics">
   </a>
-  <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/stack-headscale-vpn.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/stack-headscale-vpn.yml?label=Headscale%20VPN" alt="Headscale VPN">
-  </a>
+  <br>
   <a href="https://github.com/t4d-gmbh/WebServerSetup/releases">
     <img src="https://img.shields.io/github/downloads/t4d-gmbh/WebServerSetup/total?label=Downloads" alt="Release downloads">
   </a>
