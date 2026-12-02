@@ -31,7 +31,6 @@ provisioner:
         vfs_cache_pressure_value: "50"
         # docker + shared
         dancer_user: testuser
-        docker_user: testuser
         dns_provider: infomaniak
         email: "test@example.com"
         # traefik
@@ -45,26 +44,6 @@ provisioner:
             INFOMANIAK_ACCESS_TOKEN: "test-token"
         TRAEFIK_ENV:
           INFOMANIAK_ACCESS_TOKEN: "test-token"
-        # authentik
-        authentik_base_path: /data/docker/authentik
-        AUTHENTIK_CONTAINER_NAME: authentik-server
-        AUTHENTIK_TAG: "2025.6.3"
-        AUTHENTIK:
-          server_url: "https://auth.test.example.com"
-        AUTHENTIK_ENV:
-          POSTGRES_USER: authentik
-          POSTGRES_PASSWORD: testpassword
-          POSTGRES_DB: authentik
-          AUTHENTIK_SECRET_KEY: test-secret-key
-          AUTHENTIK_TAG: "2025.6.3"
-        # opencpu
-        opencpu:
-          DOMAIN: "r.test.example.com"
-          AUTHENTIK_PROXY_CONTAINER: "authentik-server"
-          CONTAINER_NAME: "opencpu"
-          DOCKER_IMAGE: "docker.io/opencpu/ubuntu-24.04"
-          DOCKER_TAG: "v2.2.14-2"
-          RUN_R: []
 scenario:
   test_sequence:
     - dependency

@@ -26,6 +26,17 @@ provisioner:
       instance:
         # docker role
         dancer_user: testuser
+        # traefik
+        traefik:
+          version: "3.7.13"
+        HTPASSWD_USERS:
+          - name: admin
+            pw_hash: "$apr1$test$testhash"
+        CERTRESOLVER:
+          infomaniak:
+            INFOMANIAK_ACCESS_TOKEN: "test-token"
+        TRAEFIK_ENV:
+          INFOMANIAK_ACCESS_TOKEN: "test-token"
         # authentik role
         docker_user: testuser
         authentik_base_path: /data/docker/authentik

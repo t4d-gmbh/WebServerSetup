@@ -104,7 +104,9 @@ Using `--password-file -` reads the password from stdin so it never appears in t
 
 ## Reverse proxy feature
 
-Setting `netbird_proxy_enabled: true` adds a third container (`netbird-proxy`, image `netbirdio/reverse-proxy`) that exposes internal services to the public internet. The configuration mirrors NetBird's official quickstart:
+Setting `netbird_proxy_enabled: true` adds a third container (`netbird-proxy`, image `netbirdio/reverse-proxy`) that exposes internal services to the public internet. The collection's `stack-netbird-vpn` integration test runs with this feature enabled.
+
+The configuration mirrors NetBird's official quickstart:
 
 - The proxy manages its **own TLS certificates** (Let's Encrypt, `tls-alpn-01`), so Traefik forwards matching connections as **raw TLS passthrough** — no termination.
 - The passthrough router is a catch-all (`HostSNI(*)`, lowest priority) minus explicit exclusions: `netbird_host` is always excluded, and **every other hostname on the shared Traefik must be added to `netbird_proxy_sni_excludes`** — otherwise its TLS is handed to the proxy.

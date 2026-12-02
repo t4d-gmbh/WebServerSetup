@@ -1,0 +1,70 @@
+---
+# SPDX-FileCopyrightText: 2026 Jonas I. Liechti <j-i-l@t4d.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+role_name_check: 1
+driver:
+  name: docker
+platforms:
+  - name: instance
+    image: geerlingguy/docker-ubuntu2204-ansible:latest
+    command: ""
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    cgroupns_mode: host
+    privileged: true
+    pre_build_image: true
+provisioner:
+  name: ansible
+  options:
+    # This scenario tests the real install/update path, so it must run the
+    # tasks normally tagged molecule-notest.
+    skip-tags: "notest"
+  env:
+    ANSIBLE_ROLES_PATH: "../../../../roles"
+  inventory:
+    host_vars:
+      instance:
+        app_name: testapp
+        domain_name: test.example.com
+        server_name: test.example.com
+        # Local bare repository created in prepare.yml
+        git_repository_url: "/srv/git/testapp.git"
+        git_repository_branch: main
+        vault_repository_token: ""
+        db_name: "/opt/testapp/db.sqlite3"
+        db_user: testuser
+        vault_db_password: testpassword
+        db_host: localhost
+        db_port: "5432"
+        db_engine: django.db.backends.sqlite3
+        vault_email_config:
+          email_host: localhost
+          email_port: "587"
+          email_use_tls: "True"
+          email_host_user: ""
+          email_host_password: ""
+          email_default_from: ""
+        cache_backend: django.core.cache.backends.db.DatabaseCache
+        cache_location: django_cache
+        # nginxWebServer
+        cert_path: /etc/ssl/certs/test.pem
+        key_path: /etc/ssl/private/test.key
+        # gunicornSetup
+        gunicorn_workers: 2
+        # updateWebApp
+        update_webapp_restart_handlers:
+          - Restart Gunicorn service
+          - Restart web server
+scenario:
+  test_sequence:
+    - dependency
+    - cleanup
+    - destroy
+    - syntax
+    - create
+    - prepare
+    - converge
+    - verify
+    - cleanup
+    - destroy

@@ -1,0 +1,88 @@
+---
+# SPDX-FileCopyrightText: 2026 Jonas I. Liechti <j-i-l@t4d.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+- name: Prepare
+  hosts: all
+  become: true
+  tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+
+    - name: Install fixture prerequisites
+      ansible.builtin.apt:
+        name:
+          - git
+          - nginx
+          - openssl
+          - curl
+          - python3-pip
+          - python3-venv
+        state: present
+
+    - name: Start Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: started
+
+    - name: Create dummy SSL certificate
+      ansible.builtin.command: >
+        openssl req -x509 -nodes -days 1
+        -newkey rsa:2048
+        -keyout /etc/ssl/private/test.key
+        -out /etc/ssl/certs/test.pem
+        -subj '/CN=test.example.com'
+      args:
+        creates: /etc/ssl/certs/test.pem
+
+    - name: Create Git fixture directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: '0755'
+      loop:
+        - /srv/git
+        - /srv/git/testapp-src
+
+    - name: Copy the initial application fixture
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../fixtures/app/"
+        dest: /srv/git/testapp-src/
+        mode: preserve
+
+    - name: Initialize the fixture Git repository
+      ansible.builtin.command:
+        cmd: git init -b main
+        chdir: /srv/git/testapp-src
+        creates: /srv/git/testapp-src/.git
+
+    - name: Configure the fixture Git user
+      ansible.builtin.command:
+        cmd: "git config user.{{ item.key }} {{ item.value }}"
+        chdir: /srv/git/testapp-src
+      loop:
+        - { key: name, value: Molecule }
+        - { key: email, value: molecule@example.com }
+
+    - name: Add the initial fixture files
+      ansible.builtin.command:
+        cmd: git add -A
+        chdir: /srv/git/testapp-src
+
+    - name: Commit the initial fixture
+      ansible.builtin.command:
+        cmd: 'git commit -m "test: initial Django fixture"'
+        chdir: /srv/git/testapp-src
+        creates: /srv/git/testapp-src/.git/refs/heads/main
+
+    - name: Create the bare repository
+      ansible.builtin.command:
+        cmd: git clone --bare /srv/git/testapp-src /srv/git/testapp.git
+        creates: /srv/git/testapp.git
+
+    - name: Add the bare repository as origin
+      ansible.builtin.command:
+        cmd: git remote add origin /srv/git/testapp.git
+        chdir: /srv/git/testapp-src
+      failed_when: false

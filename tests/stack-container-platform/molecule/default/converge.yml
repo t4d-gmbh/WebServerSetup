@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Jonas I. Liechti <j-i-l@t4d.ch>
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-- name: Converge - Full Stack (basic_config + docker + traefik + authentik + opencpu)
+- name: Converge - Container Platform
   hosts: all
   become: true
   tasks:
@@ -22,11 +22,3 @@
     - name: Include traefik role
       ansible.builtin.include_role:
         name: traefik
-
-    - name: Include authentik role
-      ansible.builtin.include_role:
-        name: authentik
-
-    - name: Include opencpu role
-      ansible.builtin.include_role:
-        name: opencpu

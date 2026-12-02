@@ -24,6 +24,7 @@ This Ansible role updates and manages a Django web application. It fetches the l
 - `vault_repository_token`: The token for accessing the Git repository (should be stored securely, e.g., in Ansible Vault).
 - `git_remote`: The remote Git server URL.
 - `git_repository_path`: The path to the Git repository.
+- `git_repository_url`: Full Git URL used for cloning. Defaults to `https://oauth2:<vault_repository_token>@<git_remote><git_repository_path>`; override for local/air-gapped mirrors or non-standard URLs.
 - `git_repository_branch`: The branch or tag to deploy
 
 ## Dependencies

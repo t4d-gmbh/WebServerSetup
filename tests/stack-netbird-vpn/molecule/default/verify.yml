@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Jonas I. Liechti <j-i-l@t4d.ch>
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-- name: Verify compound - Docker + NetBird
+- name: Verify NetBird VPN
   hosts: all
   become: true
   tasks:
@@ -16,6 +16,17 @@
         that:
           - docker_version.rc == 0
         fail_msg: "Docker is not installed"
+
+    - name: Check traefik config exists
+      ansible.builtin.stat:
+        path: /data/docker/traefik/traefik.yaml
+      register: traefik_config
+
+    - name: Assert traefik config exists
+      ansible.builtin.assert:
+        that:
+          - traefik_config.stat.exists
+        fail_msg: "Traefik config does not exist"
 
     - name: Check proxy network exists
       ansible.builtin.command: docker network inspect proxy
@@ -62,3 +73,91 @@
         that:
           - "'netbird-dashboard' in running_containers.stdout"
         fail_msg: "netbird-dashboard container is not running"
+
+    - name: Check NetBird proxy files exist
+      ansible.builtin.stat:
+        path: "/data/docker/netbird/{{ item }}"
+      register: nb_proxy_files
+      loop:
+        - proxy.env
+        - .proxy_token
+
+    - name: Assert NetBird proxy files exist
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+        fail_msg: "NetBird {{ item.item }} does not exist"
+      loop: "{{ nb_proxy_files.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Check Traefik NetBird proxy dynamic config exists
+      ansible.builtin.stat:
+        path: /data/docker/traefik/conf/netbird-proxy.yaml
+      register: nb_traefik_dynamic
+
+    - name: Assert Traefik NetBird proxy dynamic config exists
+      ansible.builtin.assert:
+        that:
+          - nb_traefik_dynamic.stat.exists
+        fail_msg: "/data/docker/traefik/conf/netbird-proxy.yaml does not exist"
+
+    - name: Read rendered NetBird proxy environment
+      ansible.builtin.slurp:
+        path: /data/docker/netbird/proxy.env
+      register: nb_proxy_env
+      no_log: true
+
+    - name: Assert NetBird proxy environment
+      ansible.builtin.assert:
+        that:
+          - "'NB_PROXY_DOMAIN=proxy.test.example.com' in (nb_proxy_env.content | b64decode)"
+          - "'NB_PROXY_MANAGEMENT_ADDRESS=http://netbird-server:80' in (nb_proxy_env.content | b64decode)"
+          - "'NB_PROXY_ACME_CHALLENGE_TYPE=tls-alpn-01' in (nb_proxy_env.content | b64decode)"
+          - "'NB_PROXY_PROXY_PROTOCOL=true' in (nb_proxy_env.content | b64decode)"
+          - "'NB_PROXY_TOKEN=nbx_' in (nb_proxy_env.content | b64decode)"
+        fail_msg: "NetBird proxy environment does not contain the expected settings"
+
+    - name: Read rendered NetBird compose file
+      ansible.builtin.slurp:
+        path: /data/docker/netbird/docker-compose.yml
+      register: nb_compose
+
+    - name: Assert NetBird proxy compose labels
+      ansible.builtin.assert:
+        that:
+          - "'netbirdio/reverse-proxy:' in (nb_compose.content | b64decode)"
+          - "'HostSNI(`*`)' in (nb_compose.content | b64decode)"
+          - "'!HostSNI(`nb.test.example.com`)' in (nb_compose.content | b64decode)"
+          - "'tls.passthrough=true' in (nb_compose.content | b64decode)"
+          - "'serverstransport=pp-v2@file' in (nb_compose.content | b64decode)"
+        fail_msg: "NetBird proxy compose labels are incomplete"
+
+    - name: Gather netbird-proxy container info
+      community.docker.docker_container_info:
+        name: netbird-proxy
+      register: nb_proxy_container
+
+    - name: Assert netbird-proxy is running
+      ansible.builtin.assert:
+        that:
+          - nb_proxy_container.container.State.Running
+        fail_msg: "netbird-proxy container is not running"
+
+    - name: Assert traefik is running
+      ansible.builtin.assert:
+        that:
+          - "'traefik' in running_containers.stdout"
+        fail_msg: "Traefik container is not running"
+
+    - name: Check proxy network
+      ansible.builtin.command: docker network inspect proxy --format '{% raw %}{{range .Containers}}{{.Name}} {{end}}{% endraw %}'
+      register: proxy_members
+      changed_when: false
+
+    - name: Assert traefik and netbird are connected to the proxy network
+      ansible.builtin.assert:
+        that:
+          - "'traefik' in proxy_members.stdout"
+          - "'netbird-server' in proxy_members.stdout"
+        fail_msg: "Traefik or NetBird not connected to proxy network"

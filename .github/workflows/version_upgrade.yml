@@ -99,6 +99,7 @@ jobs:
           - stack-headscale-vpn
           - stack-container-platform
           - stack-container-platform-auth
+          - stack-django-update
           - stack-django-webapp
           - stack-netbird-vpn
           - stack-r-analytics
