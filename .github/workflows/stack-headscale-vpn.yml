@@ -9,14 +9,14 @@ on:
     branches: [main]
     paths:
       - "roles/docker/**"
-      - "roles/authentik/**"
+      - "roles/traefik/**"
       - "roles/headscale/**"
       - "tests/stack-headscale-vpn/**"
   pull_request:
     branches: [main]
     paths:
       - "roles/docker/**"
-      - "roles/authentik/**"
+      - "roles/traefik/**"
       - "roles/headscale/**"
       - "tests/stack-headscale-vpn/**"
   schedule:

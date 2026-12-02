@@ -19,6 +19,24 @@
       ansible.builtin.include_role:
         name: traefik
 
+    - name: Expose Traefik API for stack verification
+      # The API is not exposed via api.insecure; route api@internal through a
+      # test-only HTTPS router so verify.yml can inspect the loaded TCP routes.
+      ansible.builtin.copy:
+        dest: /data/docker/traefik/conf/test-api.yaml
+        content: |
+          http:
+            routers:
+              test-api:
+                rule: Host(`traefik.test.example.com`)
+                service: api@internal
+                entryPoints:
+                  - websecure
+                tls: {}
+        owner: testuser
+        group: testuser
+        mode: '0644'
+
     - name: Include netbird role
       ansible.builtin.include_role:
         name: netbird

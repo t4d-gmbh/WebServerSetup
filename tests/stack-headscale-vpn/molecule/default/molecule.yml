@@ -26,27 +26,23 @@ provisioner:
       instance:
         # docker role
         dancer_user: testuser
-        # authentik role
-        docker_user: testuser
-        authentik_base_path: /data/docker/authentik
-        AUTHENTIK_CONTAINER_NAME: authentik-server
-        AUTHENTIK_TAG: "2025.6.3"
+        # traefik
+        traefik:
+          version: "3.7.13"
         dns_provider: infomaniak
-        AUTHENTIK:
-          server_url: "https://auth.test.example.com"
-        AUTHENTIK_ENV:
-          POSTGRES_USER: authentik
-          POSTGRES_PASSWORD: testpassword
-          POSTGRES_DB: authentik
-          AUTHENTIK_SECRET_KEY: test-secret-key
-          AUTHENTIK_TAG: "2025.6.3"
+        email: "test@example.com"
+        HTPASSWD_USERS:
+          - name: admin
+            pw_hash: "$apr1$KEVBqSiG$tWv3EE8hYVuq.d9VcmsHc."
+        CERTRESOLVER:
+          INFOMANIAK_ACCESS_TOKEN: "test-token"
+          INFOMANIAK_ENDPOINT: "https://api.infomaniak.com"
         # headscale role
         headscale:
           version: "0.26.1"
         server_url: "https://hs.test.example.com"
         prefixes_v4: "100.64.0.0/10"
         prefixes_v6: "fd7a:115c:a1e0::/48"
-        email: "test@example.com"
         nameservers:
           - "1.1.1.1"
         generate_new_api_key: false

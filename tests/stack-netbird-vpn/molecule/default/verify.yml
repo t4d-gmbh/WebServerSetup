@@ -144,6 +144,63 @@
           - nb_proxy_container.container.State.Running
         fail_msg: "netbird-proxy container is not running"
 
+    - name: Check netbird-proxy restart count
+      ansible.builtin.command:
+        cmd: docker inspect --format '{% raw %}{{.RestartCount}}{% endraw %}' netbird-proxy
+      register: nb_proxy_restarts
+      changed_when: false
+
+    - name: Assert netbird-proxy has not restarted
+      ansible.builtin.assert:
+        that:
+          - nb_proxy_restarts.stdout | int == 0
+        fail_msg: "netbird-proxy restarted {{ nb_proxy_restarts.stdout }} time(s)"
+
+    - name: Read Traefik TCP routers
+      ansible.builtin.uri:
+        url: https://127.0.0.1/api/tcp/routers
+        headers:
+          Host: traefik.test.example.com
+        validate_certs: false
+        return_content: true
+      register: traefik_tcp_routers
+      retries: 10
+      delay: 2
+      until: >-
+        traefik_tcp_routers.status == 200 and
+        'netbird-proxy@docker' in traefik_tcp_routers.content
+
+    - name: Parse Traefik TCP routers
+      ansible.builtin.set_fact:
+        traefik_routers: "{{ traefik_tcp_routers.content | from_json }}"
+
+    - name: Assert NetBird proxy TCP router is loaded and enabled
+      ansible.builtin.assert:
+        that:
+          - "'netbird-proxy@docker' in traefik_tcp_routers.content"
+          - traefik_routers | selectattr('name', 'equalto', 'netbird-proxy@docker') | map(attribute='status') | list | first == 'enabled'
+        fail_msg: "Traefik did not load the NetBird proxy TCP router"
+
+    - name: Read Traefik TCP services
+      ansible.builtin.uri:
+        url: https://127.0.0.1/api/tcp/services
+        headers:
+          Host: traefik.test.example.com
+        validate_certs: false
+        return_content: true
+      register: traefik_tcp_services
+      retries: 10
+      delay: 2
+      until: >-
+        traefik_tcp_services.status == 200 and
+        'netbird-proxy-tls@docker' in traefik_tcp_services.content
+
+    - name: Assert NetBird proxy TCP service is loaded
+      ansible.builtin.assert:
+        that:
+          - "'netbird-proxy-tls@docker' in traefik_tcp_services.content"
+        fail_msg: "Traefik did not load the NetBird proxy TCP service"
+
     - name: Assert traefik is running
       ansible.builtin.assert:
         that:
@@ -155,9 +212,10 @@
       register: proxy_members
       changed_when: false
 
-    - name: Assert traefik and netbird are connected to the proxy network
+    - name: Assert traefik, netbird-server, and netbird-proxy are connected to the proxy network
       ansible.builtin.assert:
         that:
           - "'traefik' in proxy_members.stdout"
           - "'netbird-server' in proxy_members.stdout"
-        fail_msg: "Traefik or NetBird not connected to proxy network"
+          - "'netbird-proxy' in proxy_members.stdout"
+        fail_msg: "Traefik, NetBird server, or NetBird proxy not connected to proxy network"

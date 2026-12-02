@@ -108,7 +108,7 @@ These stacks verify that roles work together as functional deployments:
 *   **Full Infrastructure (composed example)** ([example playbook](examples/FullInfrastructure.md))
     Container Platform + Auth combined with OpenCPU; demonstrates how the base platform and service stacks compose into a complete deployment.
 *   **Headscale VPN** ([example playbook](examples/HeadscaleVPN.md))
-    Docker-based Headscale control server; embedded DERP/STUN configuration is tracked in [AGENTS_REPORTS.md](AGENTS_REPORTS.md).
+    Docker + Traefik + Headscale control plane with functional health, admin-auth, and CLI checks; embedded DERP/STUN configuration is tracked in [AGENTS_REPORTS.md](AGENTS_REPORTS.md).
 *   **GitLab CE VPN-only (example)** ([example playbook](examples/GitLab.md))
     GitLab CE reachable only through the NetBird overlay: netbird client enrollment, TLS via certbot DNS-01 (host never publicly reachable), omnibus package install.
 
