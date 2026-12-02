@@ -48,19 +48,127 @@
       register: running_containers
       changed_when: false
 
-    - name: Assert traefik is running
+    - name: Assert traefik and whoami are running
       ansible.builtin.assert:
         that:
           - "'traefik' in running_containers.stdout"
-        fail_msg: "Traefik container is not running"
+          - "'platform-whoami' in running_containers.stdout"
+        fail_msg: "Traefik or the whoami test backend is not running"
 
-    - name: Check proxy network
+    - name: Check Traefik restart count
+      ansible.builtin.command:
+        cmd: docker inspect --format '{% raw %}{{.RestartCount}}{% endraw %}' traefik
+      register: traefik_restarts
+      changed_when: false
+
+    - name: Assert Traefik has not restarted
+      ansible.builtin.assert:
+        that:
+          - traefik_restarts.stdout | int == 0
+        fail_msg: "Traefik restarted {{ traefik_restarts.stdout }} time(s)"
+
+    - name: Check whoami restart count
+      ansible.builtin.command:
+        cmd: docker inspect --format '{% raw %}{{.RestartCount}}{% endraw %}' platform-whoami
+      register: whoami_restarts
+      changed_when: false
+
+    - name: Assert whoami has not restarted
+      ansible.builtin.assert:
+        that:
+          - whoami_restarts.stdout | int == 0
+        fail_msg: "whoami restarted {{ whoami_restarts.stdout }} time(s)"
+
+    - name: Read Traefik HTTP routers
+      ansible.builtin.uri:
+        url: https://127.0.0.1/api/http/routers
+        headers:
+          Host: traefik.test.example.com
+        validate_certs: false
+        return_content: true
+      register: traefik_routers
+      retries: 10
+      delay: 2
+      until: >-
+        traefik_routers.status == 200 and
+        'platform-whoami@docker' in traefik_routers.content
+
+    - name: Parse Traefik HTTP routers
+      ansible.builtin.set_fact:
+        router_data: "{{ traefik_routers.content | from_json }}"
+
+    - name: Assert whoami router is loaded and enabled
+      ansible.builtin.assert:
+        that:
+          - "'platform-whoami@docker' in traefik_routers.content"
+          - router_data | selectattr('name', 'equalto', 'platform-whoami@docker') | map(attribute='status') | list | first == 'enabled'
+        fail_msg: "Traefik did not load the whoami HTTP router"
+
+    - name: Read Traefik HTTP services
+      ansible.builtin.uri:
+        url: https://127.0.0.1/api/http/services
+        headers:
+          Host: traefik.test.example.com
+        validate_certs: false
+        return_content: true
+      register: traefik_services
+      retries: 10
+      delay: 2
+      until: >-
+        traefik_services.status == 200 and
+        'platform-whoami@docker' in traefik_services.content
+
+    - name: Assert whoami service is loaded
+      ansible.builtin.assert:
+        that:
+          - "'platform-whoami@docker' in traefik_services.content"
+        fail_msg: "Traefik did not load the whoami service"
+
+    - name: Check HTTP redirects to HTTPS
+      ansible.builtin.uri:
+        url: http://127.0.0.1/
+        headers:
+          Host: whoami.test.example.com
+        follow_redirects: none
+        status_code: 301
+      register: whoami_redirect
+      retries: 10
+      delay: 2
+      until: whoami_redirect.status == 301
+
+    - name: Assert the redirect points to HTTPS
+      ansible.builtin.assert:
+        that:
+          - "'https://' in whoami_redirect.location"
+        fail_msg: "Traefik did not redirect HTTP to HTTPS"
+
+    - name: Request whoami through Traefik HTTPS
+      ansible.builtin.uri:
+        url: https://127.0.0.1/
+        headers:
+          Host: whoami.test.example.com
+        validate_certs: false
+        return_content: true
+        status_code: 200
+      register: whoami_response
+      retries: 10
+      delay: 2
+      until: whoami_response.status == 200
+
+    - name: Assert whoami returned an HTTP response
+      ansible.builtin.assert:
+        that:
+          - "'Hostname:' in whoami_response.content"
+        fail_msg: "whoami did not respond through Traefik"
+
+    - name: Check proxy network members
       ansible.builtin.command: docker network inspect proxy --format '{% raw %}{{range .Containers}}{{.Name}} {{end}}{% endraw %}'
       register: proxy_members
       changed_when: false
 
-    - name: Assert traefik is connected to the proxy network
+    - name: Assert traefik and whoami are connected to the proxy network
       ansible.builtin.assert:
         that:
           - "'traefik' in proxy_members.stdout"
-        fail_msg: "Traefik not connected to proxy network"
+          - "'platform-whoami' in proxy_members.stdout"
+        fail_msg: "Traefik or whoami not connected to proxy network"

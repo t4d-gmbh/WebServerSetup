@@ -94,9 +94,9 @@ collections:
 These stacks verify that roles work together as functional deployments:
 
 *   **Container Platform** ([example playbook](examples/ContainerPlatform.md))
-    Base container host: foundational server configuration, Docker Engine, and Traefik with automatic TLS on the shared proxy network.
+    Base container host: foundational server configuration, Docker Engine, and Traefik with automatic TLS on the shared proxy network, verified with a live HTTP→HTTPS routed backend.
 *   **Container Platform + Auth** ([example playbook](examples/ContainerPlatformAuth.md))
-    Container Platform plus Authentik, providing the shared identity layer for protected services.
+    Container Platform plus Authentik with functional readiness, API-token, worker-health, and container-restart checks.
 *   **Django Web App** ([example playbook](examples/DjangoWebApp.md))
     End-to-end deployment of a Django web application: server hardening, PostgreSQL database, SSL certificates via Certbot, Nginx reverse proxy, application installation with Celery task queue and Gunicorn WSGI server.
 *   **Django Update** ([example playbook](examples/DjangoWebApp.md))

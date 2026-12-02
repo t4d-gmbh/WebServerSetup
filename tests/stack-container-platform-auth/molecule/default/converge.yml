@@ -23,6 +23,33 @@
       ansible.builtin.include_role:
         name: traefik
 
+    - name: Add Traefik test routers for functional verification
+      ansible.builtin.copy:
+        dest: /data/docker/traefik/conf/test-routes.yaml
+        content: |
+          http:
+            routers:
+              test-api:
+                rule: Host(`traefik.test.example.com`)
+                service: api@internal
+                entryPoints:
+                  - websecure
+                tls: {}
+              authentik-direct:
+                rule: Host(`authentik-direct.test.example.com`)
+                service: authentik-direct
+                entryPoints:
+                  - websecure
+                tls: {}
+            services:
+              authentik-direct:
+                loadBalancer:
+                  servers:
+                    - url: http://authentik-server:9000
+        owner: testuser
+        group: testuser
+        mode: '0644'
+
     - name: Include authentik role
       ansible.builtin.include_role:
         name: authentik
