@@ -2,21 +2,23 @@
 # SPDX-FileCopyrightText: 2026 Jonas I. Liechti <j-i-l@t4d.ch>
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-name: "Compound - NetBird Stack"
+name: "Stack - Container Platform"
 
 on:
   push:
     branches: [main]
     paths:
+      - "roles/basic_config/**"
       - "roles/docker/**"
-      - "roles/netbird/**"
-      - "tests/compound-docker-netbird/**"
+      - "roles/traefik/**"
+      - "tests/stack-container-platform/**"
   pull_request:
     branches: [main]
     paths:
+      - "roles/basic_config/**"
       - "roles/docker/**"
-      - "roles/netbird/**"
-      - "tests/compound-docker-netbird/**"
+      - "roles/traefik/**"
+      - "tests/stack-container-platform/**"
   schedule:
     - cron: "0 6 1 * *"
 
@@ -40,7 +42,7 @@ jobs:
 
       - name: Run Molecule tests
         run: molecule test
-        working-directory: tests/compound-docker-netbird
+        working-directory: tests/stack-container-platform
         env:
           PY_COLORS: "1"
           ANSIBLE_FORCE_COLOR: "1"

@@ -2,23 +2,25 @@
 # SPDX-FileCopyrightText: 2026 Jonas I. Liechti <j-i-l@t4d.ch>
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-name: "Compound - R Analytics Stack"
+name: "Stack - Container Platform + Auth"
 
 on:
   push:
     branches: [main]
     paths:
+      - "roles/basic_config/**"
       - "roles/docker/**"
+      - "roles/traefik/**"
       - "roles/authentik/**"
-      - "roles/opencpu/**"
-      - "tests/compound-docker-auth-opencpu/**"
+      - "tests/stack-container-platform-auth/**"
   pull_request:
     branches: [main]
     paths:
+      - "roles/basic_config/**"
       - "roles/docker/**"
+      - "roles/traefik/**"
       - "roles/authentik/**"
-      - "roles/opencpu/**"
-      - "tests/compound-docker-auth-opencpu/**"
+      - "tests/stack-container-platform-auth/**"
   schedule:
     - cron: "0 6 1 * *"
 
@@ -42,7 +44,7 @@ jobs:
 
       - name: Run Molecule tests
         run: molecule test
-        working-directory: tests/compound-docker-auth-opencpu
+        working-directory: tests/stack-container-platform-auth
         env:
           PY_COLORS: "1"
           ANSIBLE_FORCE_COLOR: "1"

@@ -2,31 +2,25 @@
 # SPDX-FileCopyrightText: 2026 Jonas I. Liechti <j-i-l@t4d.ch>
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-name: "Compound - Django Stack"
+name: "Stack - R Analytics"
 
 on:
   push:
     branches: [main]
     paths:
-      - "roles/hardenServer/**"
-      - "roles/postgresqlSetup/**"
-      - "roles/certbot/**"
-      - "roles/nginxWebServer/**"
-      - "roles/installWebApp/**"
-      - "roles/celerySetup/**"
-      - "roles/gunicornSetup/**"
-      - "tests/compound-django-stack/**"
+      - "roles/docker/**"
+      - "roles/traefik/**"
+      - "roles/authentik/**"
+      - "roles/opencpu/**"
+      - "tests/stack-r-analytics/**"
   pull_request:
     branches: [main]
     paths:
-      - "roles/hardenServer/**"
-      - "roles/postgresqlSetup/**"
-      - "roles/certbot/**"
-      - "roles/nginxWebServer/**"
-      - "roles/installWebApp/**"
-      - "roles/celerySetup/**"
-      - "roles/gunicornSetup/**"
-      - "tests/compound-django-stack/**"
+      - "roles/docker/**"
+      - "roles/traefik/**"
+      - "roles/authentik/**"
+      - "roles/opencpu/**"
+      - "tests/stack-r-analytics/**"
   schedule:
     - cron: "0 6 1 * *"
 
@@ -50,7 +44,7 @@ jobs:
 
       - name: Run Molecule tests
         run: molecule test
-        working-directory: tests/compound-django-stack
+        working-directory: tests/stack-r-analytics
         env:
           PY_COLORS: "1"
           ANSIBLE_FORCE_COLOR: "1"

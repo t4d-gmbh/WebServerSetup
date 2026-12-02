@@ -2,27 +2,33 @@
 # SPDX-FileCopyrightText: 2026 Jonas I. Liechti <j-i-l@t4d.ch>
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-name: "Compound - Full Stack"
+name: "Stack - Django Web App"
 
 on:
   push:
     branches: [main]
     paths:
-      - "roles/basic_config/**"
-      - "roles/docker/**"
-      - "roles/traefik/**"
-      - "roles/authentik/**"
-      - "roles/opencpu/**"
-      - "tests/compound-full-stack/**"
+      - "roles/hardenServer/**"
+      - "roles/postgresqlSetup/**"
+      - "roles/certbot/**"
+      - "roles/nginxWebServer/**"
+      - "roles/installWebApp/**"
+      - "roles/buildFrontend/**"
+      - "roles/celerySetup/**"
+      - "roles/gunicornSetup/**"
+      - "tests/stack-django-webapp/**"
   pull_request:
     branches: [main]
     paths:
-      - "roles/basic_config/**"
-      - "roles/docker/**"
-      - "roles/traefik/**"
-      - "roles/authentik/**"
-      - "roles/opencpu/**"
-      - "tests/compound-full-stack/**"
+      - "roles/hardenServer/**"
+      - "roles/postgresqlSetup/**"
+      - "roles/certbot/**"
+      - "roles/nginxWebServer/**"
+      - "roles/installWebApp/**"
+      - "roles/buildFrontend/**"
+      - "roles/celerySetup/**"
+      - "roles/gunicornSetup/**"
+      - "tests/stack-django-webapp/**"
   schedule:
     - cron: "0 6 1 * *"
 
@@ -46,7 +52,7 @@ jobs:
 
       - name: Run Molecule tests
         run: molecule test
-        working-directory: tests/compound-full-stack
+        working-directory: tests/stack-django-webapp
         env:
           PY_COLORS: "1"
           ANSIBLE_FORCE_COLOR: "1"
