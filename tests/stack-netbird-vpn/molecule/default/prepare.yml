@@ -18,6 +18,8 @@
         path: /etc/hosts
         line: "127.0.0.1 traefik.test.example.com"
         state: present
+        # /etc/hosts is a Docker bind mount, so atomic rename fails with EBUSY.
+        unsafe_writes: true
 
     - name: Install Docker SDK for Python (needed by community.docker modules)
       ansible.builtin.apt:
