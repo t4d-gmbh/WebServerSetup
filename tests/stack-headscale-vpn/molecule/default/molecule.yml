@@ -33,7 +33,8 @@ provisioner:
         email: "test@example.com"
         HTPASSWD_USERS:
           - name: admin
-            pw_hash: "$apr1$KEVBqSiG$tWv3EE8hYVuq.d9VcmsHc."
+            # Molecule interpolates $VAR in molecule.yml; escape for a literal hash.
+            pw_hash: "$$apr1$$KEVBqSiG$$tWv3EE8hYVuq.d9VcmsHc."
         CERTRESOLVER:
           INFOMANIAK_ACCESS_TOKEN: "test-token"
           INFOMANIAK_ENDPOINT: "https://api.infomaniak.com"
