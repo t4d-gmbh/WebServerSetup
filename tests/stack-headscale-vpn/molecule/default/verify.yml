@@ -1,0 +1,309 @@
+---
+# SPDX-FileCopyrightText: 2026 Jonas I. Liechti <j-i-l@t4d.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+- name: Verify Headscale VPN
+  hosts: all
+  become: true
+  tasks:
+    - name: Check Docker is installed
+      ansible.builtin.command: docker --version
+      register: docker_version
+      changed_when: false
+
+    - name: Assert Docker is installed
+      ansible.builtin.assert:
+        that:
+          - docker_version.rc == 0
+        fail_msg: "Docker is not installed"
+
+    - name: Check proxy network exists
+      ansible.builtin.command: docker network inspect proxy
+      register: proxy_net
+      changed_when: false
+
+    - name: Assert proxy network exists
+      ansible.builtin.assert:
+        that:
+          - proxy_net.rc == 0
+        fail_msg: "Docker proxy network does not exist"
+
+    - name: Check Headscale files exist
+      ansible.builtin.stat:
+        path: "/data/docker/headscale/{{ item }}"
+      register: hs_files
+      loop:
+        - config.yaml
+        - docker-compose.yml
+
+    - name: Assert Headscale files exist
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+        fail_msg: "Headscale {{ item.item }} does not exist"
+      loop: "{{ hs_files.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Read rendered Headscale configuration
+      ansible.builtin.slurp:
+        src: /data/docker/headscale/config.yaml
+      register: hs_config
+
+    - name: Assert Headscale configuration
+      ansible.builtin.assert:
+        that:
+          - "'server_url: \"https://hs.test.example.com\"' in (hs_config.content | b64decode)"
+          - "'https://controlplane.tailscale.com/derpmap/default' in (hs_config.content | b64decode)"
+        fail_msg: "Headscale configuration does not contain the expected server URL or public DERP map"
+
+    - name: Check running containers
+      ansible.builtin.command: docker ps --format '{% raw %}{{.Names}}{% endraw %}'
+      register: running_containers
+      changed_when: false
+
+    - name: Assert traefik, headscale, and headscale-admin are running
+      ansible.builtin.assert:
+        that:
+          - "'traefik' in running_containers.stdout"
+          - "'headscale' in running_containers.stdout"
+          - "'headscale-admin' in running_containers.stdout"
+        fail_msg: "Traefik, Headscale, or Headscale admin container is not running"
+
+    - name: Check Headscale restart count
+      ansible.builtin.command:
+        cmd: docker inspect --format '{% raw %}{{.RestartCount}}{% endraw %}' headscale
+      register: hs_restarts
+      changed_when: false
+
+    - name: Assert Headscale has not restarted
+      ansible.builtin.assert:
+        that:
+          - hs_restarts.stdout | int == 0
+        fail_msg: "Headscale restarted {{ hs_restarts.stdout }} time(s)"
+
+    - name: Read Traefik HTTP routers
+      ansible.builtin.uri:
+        url: https://127.0.0.1/api/http/routers
+        headers:
+          Host: traefik.test.example.com
+        validate_certs: false
+        return_content: true
+      register: traefik_routers
+      retries: 10
+      delay: 2
+      until: >-
+        traefik_routers.status == 200 and
+        'headscale-https@docker' in traefik_routers.content and
+        'headscale-admin-https@docker' in traefik_routers.content
+
+    - name: Parse Traefik HTTP routers
+      ansible.builtin.set_fact:
+        router_data: "{{ traefik_routers.content | from_json }}"
+
+    - name: Assert Headscale routers are loaded and enabled
+      ansible.builtin.assert:
+        that:
+          - "'headscale-https@docker' in traefik_routers.content"
+          - "'headscale-admin-https@docker' in traefik_routers.content"
+          - router_data | selectattr('name', 'equalto', 'headscale-https@docker') | map(attribute='status') | list | first == 'enabled'
+          - router_data | selectattr('name', 'equalto', 'headscale-admin-https@docker') | map(attribute='status') | list | first == 'enabled'
+        fail_msg: "Traefik did not load the Headscale HTTP routers"
+
+    - name: Read Traefik HTTP services
+      ansible.builtin.uri:
+        url: https://127.0.0.1/api/http/services
+        headers:
+          Host: traefik.test.example.com
+        validate_certs: false
+        return_content: true
+      register: traefik_services
+      retries: 10
+      delay: 2
+      until: >-
+        traefik_services.status == 200 and
+        'headscale@docker' in traefik_services.content
+
+    - name: Assert Headscale service is loaded
+      ansible.builtin.assert:
+        that:
+          - "'headscale@docker' in traefik_services.content"
+        fail_msg: "Traefik did not load the Headscale service"
+
+    - name: Check Headscale health through Traefik
+      ansible.builtin.uri:
+        url: https://127.0.0.1/health
+        headers:
+          Host: headscale-direct.test.example.com
+        validate_certs: false
+        return_content: true
+      register: hs_health
+      retries: 10
+      delay: 2
+      until: hs_health.status == 200
+
+    - name: Assert Headscale reports healthy
+      ansible.builtin.assert:
+        that:
+          - "'pass' in hs_health.content"
+        fail_msg: "Headscale health endpoint did not report pass"
+
+    - name: Check admin endpoint without authentication
+      ansible.builtin.uri:
+        url: https://127.0.0.1/admin
+        headers:
+          Host: headscale-admin-direct.test.example.com
+        validate_certs: false
+        status_code: 401
+      register: admin_unauth
+      retries: 10
+      delay: 2
+      until: admin_unauth.status == 401
+
+    - name: Check admin endpoint with basic authentication
+      ansible.builtin.uri:
+        url: https://127.0.0.1/admin
+        headers:
+          Host: headscale-admin-direct.test.example.com
+          Authorization: "Basic YWRtaW46dGVzdA=="
+        validate_certs: false
+        follow_redirects: none
+        return_content: true
+        status_code: [200, 302, 308, 401]
+      register: admin_auth
+      retries: 10
+      delay: 2
+      until: admin_auth.status in [200, 302, 308]
+      failed_when: false
+
+    - name: Show Headscale admin authentication diagnostics
+      when: admin_auth.status not in [200, 302, 308]
+      block:
+        - name: Read Traefik users file
+          ansible.builtin.command:
+            cmd: cat /data/docker/traefik/users/users.txt
+          register: admin_users_file
+          changed_when: false
+          failed_when: false
+
+        - name: Inspect headscale-admin labels and container state
+          ansible.builtin.command:
+            cmd: docker inspect --format '{% raw %}{{json .Config.Labels}} {{json .State}}{% endraw %}' headscale-admin
+          register: admin_container_diag
+          changed_when: false
+          failed_when: false
+
+        - name: Read rendered headscale-admin compose section
+          ansible.builtin.command:
+            cmd: sed -n '/^  headscale-admin:/,/^networks:/p' /data/docker/headscale/docker-compose.yml
+          register: admin_compose_diag
+          changed_when: false
+          failed_when: false
+
+        - name: Read Traefik admin middleware
+          ansible.builtin.uri:
+            url: https://127.0.0.1/api/http/middlewares/headscale-admin-auth%40docker
+            headers:
+              Host: traefik.test.example.com
+            validate_certs: false
+            return_content: true
+          register: admin_middleware_diag
+          failed_when: false
+
+        - name: Read Traefik admin direct router
+          ansible.builtin.uri:
+            url: https://127.0.0.1/api/http/routers/headscale-admin-direct%40file
+            headers:
+              Host: traefik.test.example.com
+            validate_certs: false
+            return_content: true
+          register: admin_router_diag
+          failed_when: false
+
+        - name: Read Traefik raw runtime configuration
+          ansible.builtin.uri:
+            url: https://127.0.0.1/api/rawdata
+            headers:
+              Host: traefik.test.example.com
+            validate_certs: false
+            return_content: true
+          register: admin_rawdata_diag
+          failed_when: false
+
+        - name: Read recent Traefik logs
+          ansible.builtin.command:
+            cmd: docker logs --tail 100 traefik
+          register: admin_traefik_logs
+          changed_when: false
+          failed_when: false
+
+        - name: Show Headscale admin authentication diagnostics
+          ansible.builtin.debug:
+            msg:
+              auth_status: "{{ admin_auth.status }}"
+              auth_realm: "{{ admin_auth.www_authenticate | default('') }}"
+              auth_body: "{{ admin_auth.content | default('') }}"
+              users_file: "{{ admin_users_file.stdout | default(admin_users_file.stderr | default('unavailable')) }}"
+              container: "{{ admin_container_diag.stdout | default(admin_container_diag.stderr | default('unavailable')) }}"
+              compose: "{{ admin_compose_diag.stdout | default(admin_compose_diag.stderr | default('unavailable')) }}"
+              middleware: "{{ admin_middleware_diag.json | default(admin_middleware_diag.content | default(admin_middleware_diag.msg | default('unavailable'))) }}"
+              router: "{{ admin_router_diag.json | default(admin_router_diag.content | default(admin_router_diag.msg | default('unavailable'))) }}"
+              rawdata_middleware: "{{ (admin_rawdata_diag.json | default({})).get('middlewares', {}).get('headscale-admin-auth@docker', 'missing') }}"
+              rawdata_router: "{{ (admin_rawdata_diag.json | default({})).get('routers', {}).get('headscale-admin-direct@file', 'missing') }}"
+              traefik_logs: "{{ admin_traefik_logs.stdout | default(admin_traefik_logs.stderr | default('unavailable')) }}"
+
+    - name: Assert admin endpoint accepts basic authentication
+      ansible.builtin.assert:
+        that:
+          - admin_auth.status in [200, 302, 308]
+        fail_msg: "Admin basic authentication failed; see the diagnostics above."
+
+    - name: Create a Headscale user
+      community.docker.docker_container_exec:
+        container: headscale
+        command: headscale users create testuser
+      register: hs_user_create
+
+    - name: Assert the Headscale user was created
+      ansible.builtin.assert:
+        that:
+          - hs_user_create.rc == 0
+        fail_msg: "Headscale user creation failed"
+
+    - name: List Headscale users
+      community.docker.docker_container_exec:
+        container: headscale
+        command: headscale users list
+      register: hs_users
+
+    - name: Assert the test user exists
+      ansible.builtin.assert:
+        that:
+          - "'testuser' in hs_users.stdout"
+        fail_msg: "Headscale user was not listed"
+
+    - name: Create a Headscale pre-auth key
+      community.docker.docker_container_exec:
+        container: headscale
+        command: headscale preauthkeys create --user 1 --reusable --expiration 1h
+      register: hs_preauth
+
+    - name: Assert the pre-auth key was created
+      ansible.builtin.assert:
+        that:
+          - hs_preauth.rc == 0
+          - hs_preauth.stdout | trim | length > 0
+        fail_msg: "Headscale pre-auth key creation failed"
+
+    - name: Check proxy network members
+      ansible.builtin.command: docker network inspect proxy --format '{% raw %}{{range .Containers}}{{.Name}} {{end}}{% endraw %}'
+      register: proxy_members
+      changed_when: false
+
+    - name: Assert traefik, headscale, and headscale-admin are connected to the proxy network
+      ansible.builtin.assert:
+        that:
+          - "'traefik' in proxy_members.stdout"
+          - "'headscale' in proxy_members.stdout"
+          - "'headscale-admin' in proxy_members.stdout"
+        fail_msg: "Traefik, Headscale, or Headscale admin not connected to proxy network"

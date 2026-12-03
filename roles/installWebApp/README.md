@@ -36,6 +36,7 @@ The Django application to install must be configured to use `python-decouple` an
 - `vault_repository_token`: The token for accessing the Git repository (should be stored securely, e.g., in Ansible Vault).
 - `git_remote`: The remote Git server URL.
 - `git_repository_path`: The path to the Git repository.
+- `git_repository_url`: Full Git URL used for cloning. Defaults to `https://oauth2:<vault_repository_token>@<git_remote><git_repository_path>`; override for local/air-gapped mirrors or non-standard URLs.
 - `git_repository_branch`: 28-allow-to-run-detached-tasks
 - `db_name`: The name of the database for the application.
 - `db_user`: The database user for the application.

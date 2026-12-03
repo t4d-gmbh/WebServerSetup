@@ -1,0 +1,78 @@
+---
+# SPDX-FileCopyrightText: 2026 Jonas I. Liechti <j-i-l@t4d.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+- name: Verify Django Update
+  hosts: all
+  become: true
+  tasks:
+    - name: Read the deployed version marker
+      ansible.builtin.slurp:
+        src: /opt/testapp/VERSION
+      register: deployed_version
+
+    - name: Assert the updated version is deployed
+      ansible.builtin.assert:
+        that:
+          - "'v2' in (deployed_version.content | b64decode)"
+        fail_msg: "The updated application version was not deployed"
+
+    - name: Read the collected static asset
+      ansible.builtin.slurp:
+        src: /opt/testapp/static/app.css
+      register: deployed_static
+
+    - name: Assert collectstatic ran after the update
+      ansible.builtin.assert:
+        that:
+          - "'v2' in (deployed_static.content | b64decode)"
+        fail_msg: "The updated static asset was not collected"
+
+    - name: Check applied migrations
+      ansible.builtin.command:
+        cmd: /opt/testapp/venv/bin/python /opt/testapp/manage.py showmigrations core
+        chdir: /opt/testapp
+      become: true
+      become_user: django
+      register: migrations
+      changed_when: false
+
+    - name: Assert the update migration was applied
+      ansible.builtin.assert:
+        that:
+          - "'[X] 0002_item_note' in migrations.stdout"
+        fail_msg: "The update migration was not applied"
+
+    - name: Check Gunicorn is active
+      ansible.builtin.command: systemctl is-active gunicorn
+      register: gunicorn_status
+      changed_when: false
+
+    - name: Assert Gunicorn is active
+      ansible.builtin.assert:
+        that:
+          - gunicorn_status.stdout == "active"
+        fail_msg: "Gunicorn is not active after the update"
+
+    - name: Check Nginx is active
+      ansible.builtin.command: systemctl is-active nginx
+      register: nginx_status
+      changed_when: false
+
+    - name: Assert Nginx is active
+      ansible.builtin.assert:
+        that:
+          - nginx_status.stdout == "active"
+        fail_msg: "Nginx is not active after the update"
+
+    - name: Request the application through Nginx
+      ansible.builtin.command:
+        cmd: "curl -ksS -H 'Host: test.example.com' https://127.0.0.1/"
+      register: app_response
+      changed_when: false
+
+    - name: Assert the application responds after the update
+      ansible.builtin.assert:
+        that:
+          - app_response.stdout | trim == "ok"
+        fail_msg: "The Django application did not respond after the update"

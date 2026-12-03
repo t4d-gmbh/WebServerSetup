@@ -1,0 +1,221 @@
+---
+# SPDX-FileCopyrightText: 2026 Jonas I. Liechti <j-i-l@t4d.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+- name: Verify container platform + auth
+  hosts: all
+  become: true
+  tasks:
+    # basic_config
+    - name: Check swap file exists
+      ansible.builtin.stat:
+        path: /testswap
+      register: swap_file
+
+    - name: Assert swap file exists
+      ansible.builtin.assert:
+        that:
+          - swap_file.stat.exists
+          - swap_file.stat.mode == '0600'
+        fail_msg: "Swap file does not exist or has wrong permissions"
+
+    # docker
+    - name: Check Docker is installed
+      ansible.builtin.command: docker --version
+      register: docker_version
+      changed_when: false
+
+    - name: Assert Docker is installed
+      ansible.builtin.assert:
+        that:
+          - docker_version.rc == 0
+        fail_msg: "Docker is not installed"
+
+    # traefik
+    - name: Check traefik config exists
+      ansible.builtin.stat:
+        path: /data/docker/traefik/traefik.yaml
+      register: traefik_config
+
+    - name: Assert traefik config exists
+      ansible.builtin.assert:
+        that:
+          - traefik_config.stat.exists
+        fail_msg: "Traefik config does not exist"
+
+    # authentik
+    - name: Check authentik compose exists
+      ansible.builtin.stat:
+        path: /data/docker/authentik/docker-compose.yml
+      register: auth_compose
+
+    - name: Assert authentik compose exists
+      ansible.builtin.assert:
+        that:
+          - auth_compose.stat.exists
+        fail_msg: "Authentik docker-compose.yml does not exist"
+
+    - name: Check running containers
+      ansible.builtin.command: docker ps --format '{% raw %}{{.Names}}{% endraw %}'
+      register: running_containers
+      changed_when: false
+
+    - name: Assert platform and Authentik containers are running
+      ansible.builtin.assert:
+        that:
+          - "'traefik' in running_containers.stdout"
+          - "'authentik-server' in running_containers.stdout"
+          - "'authentik-worker' in running_containers.stdout"
+          - "'authentik-postgresql' in running_containers.stdout"
+          - "'authentik-redis' in running_containers.stdout"
+          - "'authentik-postgresql-backup' in running_containers.stdout"
+        fail_msg: "Traefik or an Authentik container is not running"
+
+    - name: Check Authentik server restart count
+      ansible.builtin.command:
+        cmd: docker inspect --format '{% raw %}{{.RestartCount}}{% endraw %}' authentik-server
+      register: authentik_server_restarts
+      changed_when: false
+
+    - name: Assert Authentik server has not restarted
+      ansible.builtin.assert:
+        that:
+          - authentik_server_restarts.stdout | int == 0
+        fail_msg: "Authentik server restarted {{ authentik_server_restarts.stdout }} time(s)"
+
+    - name: Check Authentik worker restart count
+      ansible.builtin.command:
+        cmd: docker inspect --format '{% raw %}{{.RestartCount}}{% endraw %}' authentik-worker
+      register: authentik_worker_restarts
+      changed_when: false
+
+    - name: Assert Authentik worker has not restarted
+      ansible.builtin.assert:
+        that:
+          - authentik_worker_restarts.stdout | int == 0
+        fail_msg: "Authentik worker restarted {{ authentik_worker_restarts.stdout }} time(s)"
+
+    # Traefik excludes containers whose Docker health is still starting or
+    # unhealthy, so wait for the Authentik image healthcheck before asserting
+    # that its Docker-provider routers and services exist.
+    - name: Wait for Authentik server to become healthy
+      ansible.builtin.command:
+        cmd: docker inspect --format '{% raw %}{{.State.Health.Status}}{% endraw %}' authentik-server
+      register: authentik_server_health
+      changed_when: false
+      retries: 60
+      delay: 2
+      until: authentik_server_health.stdout == 'healthy'
+
+    - name: Read Traefik HTTP routers
+      ansible.builtin.uri:
+        url: https://127.0.0.1/api/http/routers
+        headers:
+          Host: traefik.test.example.com
+        validate_certs: false
+        return_content: true
+      register: traefik_routers
+      retries: 30
+      delay: 2
+      until: >-
+        traefik_routers.status == 200 and
+        'authentik-https@docker' in traefik_routers.content
+
+    - name: Parse Traefik HTTP routers
+      ansible.builtin.set_fact:
+        router_data: "{{ traefik_routers.content | from_json }}"
+
+    - name: Assert Authentik router is loaded and enabled
+      ansible.builtin.assert:
+        that:
+          - "'authentik-https@docker' in traefik_routers.content"
+          - router_data | selectattr('name', 'equalto', 'authentik-https@docker') | map(attribute='status') | list | first == 'enabled'
+        fail_msg: "Traefik did not load the Authentik HTTP router"
+
+    - name: Read Traefik HTTP services
+      ansible.builtin.uri:
+        url: https://127.0.0.1/api/http/services
+        headers:
+          Host: traefik.test.example.com
+        validate_certs: false
+        return_content: true
+      register: traefik_services
+      retries: 30
+      delay: 2
+      until: >-
+        traefik_services.status == 200 and
+        'authentik-svc@docker' in traefik_services.content
+
+    - name: Assert Authentik service is loaded
+      ansible.builtin.assert:
+        that:
+          - "'authentik-svc@docker' in traefik_services.content"
+        fail_msg: "Traefik did not load the Authentik service"
+
+    - name: Check Authentik liveness through Traefik
+      ansible.builtin.uri:
+        url: https://127.0.0.1/-/health/live/
+        headers:
+          Host: authentik-direct.test.example.com
+        validate_certs: false
+        status_code: [200, 204]
+      register: authentik_live
+      retries: 30
+      delay: 2
+      until: authentik_live.status in [200, 204]
+
+    - name: Check Authentik readiness through Traefik
+      ansible.builtin.uri:
+        url: https://127.0.0.1/-/health/ready/
+        headers:
+          Host: authentik-direct.test.example.com
+        validate_certs: false
+        status_code: 200
+      register: authentik_ready
+      retries: 30
+      delay: 2
+      until: authentik_ready.status == 200
+
+    - name: Check Authentik API with the bootstrap token
+      ansible.builtin.uri:
+        url: https://127.0.0.1/api/v3/root/config/
+        headers:
+          Host: authentik-direct.test.example.com
+          Authorization: "Bearer bootstrap-token-0123456789abcdef01234567"
+        validate_certs: false
+        status_code: 200
+        return_content: true
+      register: authentik_api
+      retries: 30
+      delay: 2
+      until: authentik_api.status == 200
+
+    - name: Assert Authentik API returned configuration
+      ansible.builtin.assert:
+        that:
+          - authentik_api.content | length > 0
+        fail_msg: "Authentik API returned an empty response"
+
+    - name: Check Authentik worker health
+      community.docker.docker_container_exec:
+        container: authentik-worker
+        command: ak healthcheck
+      register: authentik_worker_health
+      retries: 30
+      delay: 2
+      until: authentik_worker_health.rc == 0
+
+    - name: Check proxy network members
+      ansible.builtin.command: docker network inspect proxy --format '{% raw %}{{range .Containers}}{{.Name}} {{end}}{% endraw %}'
+      register: proxy_members
+      changed_when: false
+
+    - name: Assert Traefik and Authentik services are connected to the proxy network
+      ansible.builtin.assert:
+        that:
+          - "'traefik' in proxy_members.stdout"
+          - "'authentik-server' in proxy_members.stdout"
+          - "'authentik-worker' in proxy_members.stdout"
+          - "'authentik-postgresql' in proxy_members.stdout"
+          - "'authentik-redis' in proxy_members.stdout"
+        fail_msg: "Traefik or an Authentik service is not connected to the proxy network"

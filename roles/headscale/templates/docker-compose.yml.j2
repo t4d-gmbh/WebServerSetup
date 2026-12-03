@@ -39,9 +39,9 @@ services:
     labels:
       - traefik.enable=true
       - traefik.http.routers.headscale-admin-http.entrypoints=web
-      - traefik.http.routers.headscale-admin-http.rule=Host(`{{ server_url | regex_replace('https://|http://', '') }}`) && PathPrefix(`/admin`)
+      - "traefik.http.routers.headscale-admin-http.rule=Host(`{{ server_url | regex_replace('https://|http://', '') }}`) && PathPrefix(`/admin`)"
       - traefik.http.routers.headscale-admin-https.entrypoints=websecure
-      - traefik.http.routers.headscale-admin-https.rule=Host(`{{ server_url | regex_replace('https://|http://', '') }}`) && PathPrefix(`/admin`)
+      - "traefik.http.routers.headscale-admin-https.rule=Host(`{{ server_url | regex_replace('https://|http://', '') }}`) && PathPrefix(`/admin`)"
       - traefik.http.routers.headscale-admin-https.tls.certresolver={{ dns_provider }}
       - traefik.http.middlewares.headscale-admin-auth.basicauth.usersfile=/etc/traefik/users/users.txt
       - traefik.http.middlewares.headscale-admin-auth.basicauth.realm=Headscale

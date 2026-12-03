@@ -1,0 +1,56 @@
+---
+# SPDX-FileCopyrightText: 2026 Jonas I. Liechti <j-i-l@t4d.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+role_name_check: 1
+driver:
+  name: docker
+platforms:
+  - name: instance
+    image: geerlingguy/docker-ubuntu2204-ansible:latest
+    command: ""
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    tmpfs:
+      - /var/lib/docker:exec
+      - /var/lib/containerd
+    cgroupns_mode: host
+    privileged: true
+    pre_build_image: true
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_ROLES_PATH: "../../../../roles"
+  inventory:
+    host_vars:
+      instance:
+        # basic_config
+        swapfile_size: "64M"
+        swapfile_path: "/testswap"
+        swappiness_value: "10"
+        vfs_cache_pressure_value: "50"
+        # docker + shared
+        dancer_user: testuser
+        dns_provider: infomaniak
+        email: "test@example.com"
+        # traefik
+        traefik:
+          version: "3.7.13"
+        HTPASSWD_USERS:
+          - name: admin
+            pw_hash: "$$apr1$$KEVBqSiG$$tWv3EE8hYVuq.d9VcmsHc."
+        CERTRESOLVER:
+          INFOMANIAK_ACCESS_TOKEN: "test-token"
+          INFOMANIAK_ENDPOINT: "https://api.infomaniak.com"
+scenario:
+  test_sequence:
+    - dependency
+    - cleanup
+    - destroy
+    - syntax
+    - create
+    - prepare
+    - converge
+    - verify
+    - cleanup
+    - destroy

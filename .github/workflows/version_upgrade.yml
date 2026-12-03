@@ -89,18 +89,20 @@ jobs:
           MOLECULE_DISTRO: ubuntu2204
 
   compound:
-    name: "Compound - ${{ matrix.scenario }}"
+    name: "Stack - ${{ matrix.scenario }}"
     runs-on: ubuntu-latest
     needs: molecule
     strategy:
       fail-fast: false
       matrix:
         scenario:
-          - compound-docker-auth-headscale
-          - compound-docker-auth-opencpu
-          - compound-docker-netbird
-          - compound-full-stack
-          - compound-django-stack
+          - stack-headscale-vpn
+          - stack-container-platform
+          - stack-container-platform-auth
+          - stack-django-update
+          - stack-django-webapp
+          - stack-netbird-vpn
+          - stack-r-analytics
     steps:
       - name: Checkout
         uses: actions/checkout@v4

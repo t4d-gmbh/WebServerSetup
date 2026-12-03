@@ -3,6 +3,9 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 git_repository_branch: main
+# Full Git URL used for cloning. Override this for local/air-gapped mirrors or
+# repositories that do not use the default https://oauth2:<token>@<git_remote><path> form.
+git_repository_url: "https://oauth2:{{ vault_repository_token }}@{{ git_remote }}{{ git_repository_path }}"
 db_name: 'my_django_db'
 db_host: 'localhost'
 db_port: '5432'

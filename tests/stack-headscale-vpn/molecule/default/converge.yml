@@ -1,0 +1,63 @@
+---
+# SPDX-FileCopyrightText: 2026 Jonas I. Liechti <j-i-l@t4d.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+- name: Converge - Headscale VPN
+  hosts: all
+  become: true
+  tasks:
+    - name: Include docker role
+      ansible.builtin.include_role:
+        name: docker
+
+    - name: Create external proxy network
+      community.docker.docker_network:
+        name: proxy
+        state: present
+
+    - name: Include traefik role
+      ansible.builtin.include_role:
+        name: traefik
+
+    - name: Add Traefik test routers for functional verification
+      ansible.builtin.copy:
+        dest: /data/docker/traefik/conf/test-routes.yaml
+        content: |
+          http:
+            routers:
+              test-api:
+                rule: Host(`traefik.test.example.com`)
+                service: api@internal
+                entryPoints:
+                  - websecure
+                tls: {}
+              headscale-direct:
+                rule: Host(`headscale-direct.test.example.com`)
+                service: headscale-direct
+                entryPoints:
+                  - websecure
+                tls: {}
+              headscale-admin-direct:
+                rule: Host(`headscale-admin-direct.test.example.com`)
+                service: headscale-admin-direct
+                entryPoints:
+                  - websecure
+                tls: {}
+                middlewares:
+                  - headscale-admin-auth@docker
+            services:
+              headscale-direct:
+                loadBalancer:
+                  servers:
+                    - url: http://headscale:8080
+              headscale-admin-direct:
+                loadBalancer:
+                  servers:
+                    - url: http://headscale-admin:80
+        owner: testuser
+        group: testuser
+        mode: '0644'
+
+    - name: Include headscale role
+      ansible.builtin.include_role:
+        name: headscale

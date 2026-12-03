@@ -1,0 +1,39 @@
+---
+# SPDX-FileCopyrightText: 2026 Jonas I. Liechti <j-i-l@t4d.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+- name: Converge - Django Update
+  hosts: all
+  become: true
+  tasks:
+    - name: Include installWebApp role
+      ansible.builtin.include_role:
+        name: installWebApp
+
+    - name: Include nginxWebServer role
+      ansible.builtin.include_role:
+        name: nginxWebServer
+
+    - name: Include gunicornSetup role
+      ansible.builtin.include_role:
+        name: gunicornSetup
+
+    - name: Copy the updated application fixture
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../fixtures/app-v2/"
+        dest: /srv/git/testapp-src/
+        mode: preserve
+
+    - name: Commit and push the application update
+      ansible.builtin.shell:
+        cmd: |
+          set -eu
+          git add -A
+          git commit -m "test: update Django fixture"
+          git push origin main
+        chdir: /srv/git/testapp-src
+      changed_when: true
+
+    - name: Include updateWebApp role
+      ansible.builtin.include_role:
+        name: updateWebApp

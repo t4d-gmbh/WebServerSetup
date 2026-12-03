@@ -9,23 +9,33 @@ SPDX-License-Identifier: GPL-3.0-or-later
 <img src="https://raw.githubusercontent.com/t4d-gmbh/WebServerSetup/main/_static/logo.svg" alt="WebServerSetup Logo" width="400">
 
 <p>
-  <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/compound-django-stack.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/compound-django-stack.yml?label=Django%20Application%20Stack" alt="Django Application Stack">
+  <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/stack-container-platform.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/stack-container-platform.yml?label=Container%20Platform" alt="Container Platform">
   </a>
-  <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/compound-full-stack.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/compound-full-stack.yml?label=Full%20Infrastructure%20Stack" alt="Full Infrastructure Stack">
+  <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/stack-container-platform-auth.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/stack-container-platform-auth.yml?label=Container%20Platform%20%2B%20Auth" alt="Container Platform + Auth">
   </a>
-  <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/compound-vpn-stack.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/compound-vpn-stack.yml?label=VPN%20Stack" alt="VPN Stack">
+  <br>
+  <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/stack-headscale-vpn.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/stack-headscale-vpn.yml?label=Headscale%20VPN" alt="Headscale VPN">
   </a>
-  <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/compound-netbird-stack.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/compound-netbird-stack.yml?label=NetBird%20Stack" alt="NetBird Stack">
+  <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/stack-netbird-vpn.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/stack-netbird-vpn.yml?label=NetBird%20VPN" alt="NetBird VPN">
   </a>
-  <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/compound-analytics-stack.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/compound-analytics-stack.yml?label=R%20Analytics%20Stack" alt="R Analytics Stack">
+  <br>
+  <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/stack-django-webapp.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/stack-django-webapp.yml?label=Django%20Web%20App" alt="Django Web App">
   </a>
+  <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/stack-django-update.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/stack-django-update.yml?label=Django%20Update" alt="Django Update">
+  </a>
+  <br>
+  <a href="https://github.com/t4d-gmbh/WebServerSetup/actions/workflows/stack-r-analytics.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/t4d-gmbh/WebServerSetup/stack-r-analytics.yml?label=R%20Analytics" alt="R Analytics">
+  </a>
+  <br>
   <a href="https://github.com/t4d-gmbh/WebServerSetup/releases">
-    <img src="https://img.shields.io/github/downloads/t4d-gmbh/WebServerSetup/total?label=release%20downloads" alt="Release downloads">
+    <img src="https://img.shields.io/github/downloads/t4d-gmbh/WebServerSetup/total?label=Downloads" alt="Release downloads">
   </a>
 
 </p>
@@ -41,7 +51,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 </div>
 <!-- README-header -->
 
-This Ansible collection provides a set of roles designed to automate the setup and management of web servers, specifically tailored for deploying Django applications. The collection includes roles for user initialization, server hardening, PostgreSQL setup, SSL certificate management, Nginx configuration, web application installation, Gunicorn setup, and application updates, as well as container management with Docker, Headscale, and Traefik.
+This Ansible collection provides a set of roles designed to automate the setup and management of web servers, specifically tailored for deploying Django applications. The collection includes roles for user initialization, server hardening, PostgreSQL setup, SSL certificate management, Nginx configuration, web application installation, Gunicorn setup, and application updates, as well as container management with Docker, Traefik, Authentik, OpenCPU, NetBird, and Headscale.
 
 ## Installation
 
@@ -81,20 +91,26 @@ collections:
 
 ## Integration Tests
 
-These compound tests verify that roles work together correctly as full deployment stacks:
+These stacks verify that roles work together as functional deployments:
 
-*   **Django Application Stack** ([example playbook](examples/DjangoWebApp.md))
+*   **Container Platform** ([example playbook](examples/ContainerPlatform.md))
+    Base container host: foundational server configuration, Docker Engine, and Traefik with automatic TLS on the shared proxy network, verified with a live HTTP→HTTPS routed backend.
+*   **Container Platform + Auth** ([example playbook](examples/ContainerPlatformAuth.md))
+    Container Platform plus Authentik with functional readiness, API-token, worker-health, and container-restart checks.
+*   **NetBird VPN** ([example playbook](examples/NetBirdVPN.md))
+    Self-hosted NetBird zero-trust VPN behind Traefik: combined management/signal/relay/STUN server plus web dashboard with automatic TLS, including the TLS reverse proxy for exposing internal services.
+*   **Headscale VPN** ([example playbook](examples/HeadscaleVPN.md))
+    Docker + Traefik + Headscale control plane with functional health, admin-auth, and CLI checks; embedded DERP/STUN configuration is tracked in [AGENTS_REPORTS.md](AGENTS_REPORTS.md).
+*   **Full Infrastructure (composed example)** ([example playbook](examples/FullInfrastructure.md))
+    Container Platform + Auth combined with OpenCPU; demonstrates how the base platform and service stacks compose into a complete deployment.
+*   **Django Web App** ([example playbook](examples/DjangoWebApp.md))
     End-to-end deployment of a Django web application: server hardening, PostgreSQL database, SSL certificates via Certbot, Nginx reverse proxy, application installation with Celery task queue and Gunicorn WSGI server.
-*   **Full Infrastructure Stack** ([example playbook](examples/FullInfrastructure.md))
-    Complete container infrastructure: system tuning, Docker engine, Traefik reverse proxy with automatic TLS, Authentik identity provider, and OpenCPU analytics server -- all connected through a shared proxy network.
-*   **VPN Stack** ([example playbook](examples/HeadscaleVPN.md))
-    Docker-based VPN infrastructure: Authentik for user authentication paired with Headscale (self-hosted Tailscale) for secure mesh networking, fronted by Traefik.
-*   **NetBird Stack** ([example playbook](examples/NetBirdVPN.md))
-    Self-hosted NetBird zero-trust VPN: combined management/signal/relay/STUN server plus web dashboard, fronted by Traefik with automatic TLS.
-*   **GitLab CE VPN-only Stack** ([example playbook](examples/GitLab.md))
-    GitLab CE reachable only through the NetBird overlay: netbird client enrollment, TLS via certbot DNS-01 (host never publicly reachable), omnibus package install.
-*   **R Analytics Stack** ([example playbook](examples/RAnalytics.md))
+*   **Django Update** ([example playbook](examples/DjangoWebApp.md))
+    Installs a Django application from a Git repository, pushes a new revision, and verifies dependency installation, static collection, migrations, service restarts, and the live HTTP response.
+*   **R Analytics** ([example playbook](examples/RAnalytics.md))
     Authenticated R computing environment: OpenCPU server for running R scripts via a REST API, secured behind Authentik and accessible through Traefik.
+*   **GitLab CE VPN-only (example)** ([example playbook](examples/GitLab.md))
+    GitLab CE reachable only through the NetBird overlay: netbird client enrollment, TLS via certbot DNS-01 (host never publicly reachable), omnibus package install.
 
 ## Roles Included
 

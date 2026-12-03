@@ -24,6 +24,7 @@ build_ignore:
   - .gitignore
   - .yamllint
   - AGENTS.md
+  - AGENTS_REPORTS.md
   - PLAN.md
   - REUSE.toml
   - dist
