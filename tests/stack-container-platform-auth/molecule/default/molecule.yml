@@ -39,7 +39,7 @@ provisioner:
           version: "3.7.13"
         HTPASSWD_USERS:
           - name: admin
-            pw_hash: "$apr1$test$testhash"
+            pw_hash: "$$apr1$$KEVBqSiG$$tWv3EE8hYVuq.d9VcmsHc."
         CERTRESOLVER:
           INFOMANIAK_ACCESS_TOKEN: "test-token"
           INFOMANIAK_ENDPOINT: "https://api.infomaniak.com"

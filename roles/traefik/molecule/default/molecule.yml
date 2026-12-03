@@ -31,7 +31,7 @@ provisioner:
         email: "test@example.com"
         HTPASSWD_USERS:
           - name: admin
-            pw_hash: "$apr1$test$testhash"
+            pw_hash: "$$apr1$$KEVBqSiG$$tWv3EE8hYVuq.d9VcmsHc."
         CERTRESOLVER:
           infomaniak:
             INFOMANIAK_ACCESS_TOKEN: "test-token"
