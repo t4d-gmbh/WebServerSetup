@@ -165,16 +165,98 @@
         url: https://127.0.0.1/admin
         headers:
           Host: headscale-admin-direct.test.example.com
+          Authorization: "Basic YWRtaW46dGVzdA=="
         validate_certs: false
-        url_username: admin
-        url_password: test
-        force_basic_auth: true
         follow_redirects: none
-        status_code: [200, 302]
+        return_content: true
+        status_code: [200, 302, 401]
       register: admin_auth
       retries: 10
       delay: 2
       until: admin_auth.status in [200, 302]
+      failed_when: false
+
+    - name: Show Headscale admin authentication diagnostics
+      when: admin_auth.status not in [200, 302]
+      block:
+        - name: Read Traefik users file
+          ansible.builtin.command:
+            cmd: cat /data/docker/traefik/users/users.txt
+          register: admin_users_file
+          changed_when: false
+          failed_when: false
+
+        - name: Inspect headscale-admin labels and container state
+          ansible.builtin.command:
+            cmd: docker inspect --format '{% raw %}{{json .Config.Labels}} {{json .State}}{% endraw %}' headscale-admin
+          register: admin_container_diag
+          changed_when: false
+          failed_when: false
+
+        - name: Read rendered headscale-admin compose section
+          ansible.builtin.command:
+            cmd: sed -n '/^  headscale-admin:/,/^networks:/p' /data/docker/headscale/docker-compose.yml
+          register: admin_compose_diag
+          changed_when: false
+          failed_when: false
+
+        - name: Read Traefik admin middleware
+          ansible.builtin.uri:
+            url: https://127.0.0.1/api/http/middlewares/headscale-admin-auth%40docker
+            headers:
+              Host: traefik.test.example.com
+            validate_certs: false
+            return_content: true
+          register: admin_middleware_diag
+          failed_when: false
+
+        - name: Read Traefik admin direct router
+          ansible.builtin.uri:
+            url: https://127.0.0.1/api/http/routers/headscale-admin-direct%40file
+            headers:
+              Host: traefik.test.example.com
+            validate_certs: false
+            return_content: true
+          register: admin_router_diag
+          failed_when: false
+
+        - name: Read Traefik raw runtime configuration
+          ansible.builtin.uri:
+            url: https://127.0.0.1/api/rawdata
+            headers:
+              Host: traefik.test.example.com
+            validate_certs: false
+            return_content: true
+          register: admin_rawdata_diag
+          failed_when: false
+
+        - name: Read recent Traefik logs
+          ansible.builtin.command:
+            cmd: docker logs --tail 100 traefik
+          register: admin_traefik_logs
+          changed_when: false
+          failed_when: false
+
+        - name: Show Headscale admin authentication diagnostics
+          ansible.builtin.debug:
+            msg:
+              auth_status: "{{ admin_auth.status }}"
+              auth_realm: "{{ admin_auth.www_authenticate | default('') }}"
+              auth_body: "{{ admin_auth.content | default('') }}"
+              users_file: "{{ admin_users_file.stdout | default(admin_users_file.stderr | default('unavailable')) }}"
+              container: "{{ admin_container_diag.stdout | default(admin_container_diag.stderr | default('unavailable')) }}"
+              compose: "{{ admin_compose_diag.stdout | default(admin_compose_diag.stderr | default('unavailable')) }}"
+              middleware: "{{ admin_middleware_diag.json | default(admin_middleware_diag.content | default(admin_middleware_diag.msg | default('unavailable'))) }}"
+              router: "{{ admin_router_diag.json | default(admin_router_diag.content | default(admin_router_diag.msg | default('unavailable'))) }}"
+              rawdata_middleware: "{{ (admin_rawdata_diag.json | default({})).get('middlewares', {}).get('headscale-admin-auth@docker', 'missing') }}"
+              rawdata_router: "{{ (admin_rawdata_diag.json | default({})).get('routers', {}).get('headscale-admin-direct@file', 'missing') }}"
+              traefik_logs: "{{ admin_traefik_logs.stdout | default(admin_traefik_logs.stderr | default('unavailable')) }}"
+
+    - name: Assert admin endpoint accepts basic authentication
+      ansible.builtin.assert:
+        that:
+          - admin_auth.status in [200, 302]
+        fail_msg: "Admin basic authentication failed; see the diagnostics above."
 
     - name: Create a Headscale user
       community.docker.docker_container_exec:
