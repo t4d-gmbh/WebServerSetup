@@ -169,15 +169,15 @@
         validate_certs: false
         follow_redirects: none
         return_content: true
-        status_code: [200, 302, 401]
+        status_code: [200, 302, 308, 401]
       register: admin_auth
       retries: 10
       delay: 2
-      until: admin_auth.status in [200, 302]
+      until: admin_auth.status in [200, 302, 308]
       failed_when: false
 
     - name: Show Headscale admin authentication diagnostics
-      when: admin_auth.status not in [200, 302]
+      when: admin_auth.status not in [200, 302, 308]
       block:
         - name: Read Traefik users file
           ansible.builtin.command:
@@ -255,7 +255,7 @@
     - name: Assert admin endpoint accepts basic authentication
       ansible.builtin.assert:
         that:
-          - admin_auth.status in [200, 302]
+          - admin_auth.status in [200, 302, 308]
         fail_msg: "Admin basic authentication failed; see the diagnostics above."
 
     - name: Create a Headscale user
