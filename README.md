@@ -97,18 +97,18 @@ These stacks verify that roles work together as functional deployments:
     Base container host: foundational server configuration, Docker Engine, and Traefik with automatic TLS on the shared proxy network, verified with a live HTTP→HTTPS routed backend.
 *   **Container Platform + Auth** ([example playbook](examples/ContainerPlatformAuth.md))
     Container Platform plus Authentik with functional readiness, API-token, worker-health, and container-restart checks.
+*   **NetBird VPN** ([example playbook](examples/NetBirdVPN.md))
+    Self-hosted NetBird zero-trust VPN behind Traefik: combined management/signal/relay/STUN server plus web dashboard with automatic TLS, including the TLS reverse proxy for exposing internal services.
+*   **Headscale VPN** ([example playbook](examples/HeadscaleVPN.md))
+    Docker + Traefik + Headscale control plane with functional health, admin-auth, and CLI checks; embedded DERP/STUN configuration is tracked in [AGENTS_REPORTS.md](AGENTS_REPORTS.md).
+*   **Full Infrastructure (composed example)** ([example playbook](examples/FullInfrastructure.md))
+    Container Platform + Auth combined with OpenCPU; demonstrates how the base platform and service stacks compose into a complete deployment.
 *   **Django Web App** ([example playbook](examples/DjangoWebApp.md))
     End-to-end deployment of a Django web application: server hardening, PostgreSQL database, SSL certificates via Certbot, Nginx reverse proxy, application installation with Celery task queue and Gunicorn WSGI server.
 *   **Django Update** ([example playbook](examples/DjangoWebApp.md))
     Installs a Django application from a Git repository, pushes a new revision, and verifies dependency installation, static collection, migrations, service restarts, and the live HTTP response.
-*   **NetBird VPN** ([example playbook](examples/NetBirdVPN.md))
-    Self-hosted NetBird zero-trust VPN behind Traefik: combined management/signal/relay/STUN server plus web dashboard with automatic TLS, including the TLS reverse proxy for exposing internal services.
 *   **R Analytics** ([example playbook](examples/RAnalytics.md))
     Authenticated R computing environment: OpenCPU server for running R scripts via a REST API, secured behind Authentik and accessible through Traefik.
-*   **Full Infrastructure (composed example)** ([example playbook](examples/FullInfrastructure.md))
-    Container Platform + Auth combined with OpenCPU; demonstrates how the base platform and service stacks compose into a complete deployment.
-*   **Headscale VPN** ([example playbook](examples/HeadscaleVPN.md))
-    Docker + Traefik + Headscale control plane with functional health, admin-auth, and CLI checks; embedded DERP/STUN configuration is tracked in [AGENTS_REPORTS.md](AGENTS_REPORTS.md).
 *   **GitLab CE VPN-only (example)** ([example playbook](examples/GitLab.md))
     GitLab CE reachable only through the NetBird overlay: netbird client enrollment, TLS via certbot DNS-01 (host never publicly reachable), omnibus package install.
 
