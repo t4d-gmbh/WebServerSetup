@@ -86,6 +86,10 @@ Here’s an example of the playbook file (`playbook.yml`):
     api_key_expiration: "3000d"  # 3000 days, that's a long time!
     generate_new_api_key: true  # If set to false, no new API key will be generated
     headscale_data_lib: "/path/to/my/headscale/lib"  # if not provided a new headscale instance is set up
+    headscale_derp_enabled: true
+    headscale_derp_public_ipv4: "203.0.113.10"  # Replace with your server's public IPv4
+    # headscale_derp_public_ipv6: "2001:db8::10"  # Optional public IPv6
+    # headscale_derp_urls: []  # Uncomment to use embedded DERP only
 
   tasks:
     - name: Ensure Docker is set up and running
@@ -121,7 +125,11 @@ The following values are examples and need to be adapted to your specific settin
 - `ubuntu`: The user that can access the server.
 - `~/.ssh/id_ed25519`: Path to the SSH private key to access the server.
 
-### Vault File
+### Vault File and Network Ports
+
+The embedded DERP server uses HTTPS on TCP 443 through Traefik and STUN on UDP 3478 directly. Allow inbound UDP 3478 in your firewall; do not route STUN through Traefik, because STUN must observe the client's source address.
+
+If the provider exposes a firewall, allow UDP 3478 before clients connect. DERP relay traffic uses the existing HTTPS/TCP 443 route.
 
 To create a `vault.yml` file, run the command:
 

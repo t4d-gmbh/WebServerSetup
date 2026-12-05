@@ -54,8 +54,12 @@
       ansible.builtin.assert:
         that:
           - "'server_url: \"https://hs.test.example.com\"' in (hs_config.content | b64decode)"
+          - "'enabled: true' in (hs_config.content | b64decode)"
+          - "'region_id: 999' in (hs_config.content | b64decode)"
+          - "'stun_listen_addr: \"0.0.0.0:3478\"' in (hs_config.content | b64decode)"
+          - "'private_key_path: /var/lib/headscale/derp_server_private.key' in (hs_config.content | b64decode)"
           - "'https://controlplane.tailscale.com/derpmap/default' in (hs_config.content | b64decode)"
-        fail_msg: "Headscale configuration does not contain the expected server URL or public DERP map"
+        fail_msg: "Headscale configuration does not contain the expected server URL, embedded DERP, STUN, or public DERP map"
 
     - name: Check running containers
       ansible.builtin.command: docker ps --format '{% raw %}{{.Names}}{% endraw %}'
@@ -147,6 +151,45 @@
         that:
           - "'pass' in hs_health.content"
         fail_msg: "Headscale health endpoint did not report pass"
+
+    - name: Check embedded DERP probe through Traefik
+      ansible.builtin.uri:
+        url: https://127.0.0.1/derp/probe
+        headers:
+          Host: headscale-direct.test.example.com
+        validate_certs: false
+        status_code: 200
+      register: hs_derp_probe
+      retries: 30
+      delay: 2
+      until: hs_derp_probe.status == 200
+
+    - name: Check DERP relay endpoint through Traefik
+      ansible.builtin.uri:
+        url: https://127.0.0.1/derp
+        headers:
+          Host: headscale-direct.test.example.com
+        validate_certs: false
+        status_code: 426
+      register: hs_derp_endpoint
+      retries: 30
+      delay: 2
+      until: hs_derp_endpoint.status == 426
+
+    - name: Install STUN probe
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/files/stun_probe.py"
+        dest: /tmp/t4d-stun-probe.py
+        mode: '0755'
+
+    - name: Check embedded STUN through published UDP port
+      ansible.builtin.command:
+        cmd: python3 /tmp/t4d-stun-probe.py 127.0.0.1 3478
+      register: hs_stun
+      changed_when: false
+      retries: 30
+      delay: 2
+      until: hs_stun.rc == 0
 
     - name: Check admin endpoint without authentication
       ansible.builtin.uri:

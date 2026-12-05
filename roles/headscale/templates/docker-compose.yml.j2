@@ -5,6 +5,10 @@ services:
     image: headscale/headscale:{{ headscale.version }}
     restart: unless-stopped
     container_name: headscale
+{% if headscale_derp_enabled | bool %}
+    ports:
+      - "{{ headscale_derp_stun_port }}:{{ headscale_derp_stun_port }}/udp"
+{% endif %}
     volumes:
       - /data/docker/headscale:/etc/headscale
       - /data/docker/headscale/lib:/var/lib/headscale
@@ -20,8 +24,6 @@ services:
       - traefik.http.routers.headscale-https.service=headscale
       - traefik.http.services.headscale.loadbalancer.server.port=8080
       - traefik.http.services.headscale.loadbalancer.server.scheme=http
-      - traefik.udp.services.headscale-udp-41641.loadbalancer.server.port=41641
-      - traefik.udp.services.headscale-udp-3478.loadbalancer.server.port=3478
       - traefik.http.middlewares.headscale-cors.headers.accesscontrolallowmethods=GET,POST,PUT,PATCH,DELETE,OPTIONS
       - traefik.http.middlewares.headscale-cors.headers.accesscontrolallowheaders=*
       - traefik.http.middlewares.headscale-cors.headers.accesscontrolallowcredentials=true

@@ -12,3 +12,16 @@ nameservers:
   - "2606:4700:4700::1001"
 api_key_expiration: "365d"
 generate_new_api_key: False
+# Embedded DERP/STUN. DERP relay traffic uses the existing HTTPS route through
+# Traefik; STUN is published directly on UDP so clients' source addresses are
+# preserved. See the role README for firewall and public-IP requirements.
+headscale_derp_enabled: false
+headscale_derp_region_id: 999
+headscale_derp_region_code: "headscale"
+headscale_derp_region_name: "Headscale Embedded DERP"
+headscale_derp_stun_port: 3478
+headscale_derp_private_key_path: /var/lib/headscale/derp_server_private.key
+headscale_derp_urls:
+  - https://controlplane.tailscale.com/derpmap/default
+headscale_derp_public_ipv4: ""
+headscale_derp_public_ipv6: ""

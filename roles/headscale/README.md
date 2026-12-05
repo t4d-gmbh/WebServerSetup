@@ -30,10 +30,38 @@ This Ansible role installs and configures Headscale, a self-hosted implementatio
 - `prefixes_v6`: The IPv6 prefixes for Headscale.
 - `email`: The email address for Let's Encrypt notifications.
 - `headscale_database_file`: Optional path to a sqlite database file that will be used as the sqlite db of the headscale instance. If not provided a new database will be initiated.
+- `headscale_derp_enabled`: Enable Headscale's embedded DERP relay and STUN server (default: `false`).
+- `headscale_derp_region_id`: Embedded DERP region ID (default: `999`).
+- `headscale_derp_region_code`: Embedded DERP region code shown by clients (default: `headscale`).
+- `headscale_derp_region_name`: Embedded DERP region name shown by clients.
+- `headscale_derp_stun_port`: Public UDP port for STUN (default: `3478`).
+- `headscale_derp_private_key_path`: Path inside the data directory for the DERP private key.
+- `headscale_derp_urls`: External DERP maps merged with the embedded region. Defaults to Tailscale's public map; set to `[]` for embedded-only operation.
+- `headscale_derp_public_ipv4`: Optional public IPv4 address published in the DERP map.
+- `headscale_derp_public_ipv6`: Optional public IPv6 address published in the DERP map.
 
 ## Dependencies
 
 This role requires the Docker role to be executed prior to this role.
+
+## Embedded DERP and STUN
+
+Set `headscale_derp_enabled: true` to run Headscale's embedded DERP relay and STUN server. `server_url` must use `https://`.
+
+- DERP relay traffic uses TCP 443 through the existing Traefik HTTP router.
+- STUN uses UDP 3478, published directly by the Headscale container. Do not proxy it through Traefik: STUN must observe the client's real source address.
+- Allow inbound UDP 3478 in the host firewall.
+- Set `headscale_derp_public_ipv4` and/or `headscale_derp_public_ipv6` to the server's public addresses when available; Headscale recommends this for connection stability.
+- By default, Tailscale's public DERP map remains as a fallback. Set `headscale_derp_urls: []` only after verifying the embedded DERP server, because that makes it the single DERP relay.
+
+```yaml
+headscale_derp_enabled: true
+headscale_derp_public_ipv4: "203.0.113.10"
+# headscale_derp_public_ipv6: "2001:db8::10"
+# headscale_derp_urls: []  # embedded-only DERP
+```
+
+The reverse proxy must preserve WebSocket and custom `Upgrade` handling used by the Tailscale client protocol. The collection's Traefik role forwards the Headscale HTTP route for this purpose.
 
 ## Installation
 
