@@ -20,14 +20,21 @@ prefixes:
 
 derp:
   server:
-    enabled: false
-    region_id: 999
-    region_code: "headscale"
-    region_name: "Headscale Embedded DERP"
-    stun_listen_addr: "0.0.0.0:3478"
+    enabled: {{ (headscale_derp_enabled | bool) | ternary('true', 'false') }}
+    region_id: {{ headscale_derp_region_id }}
+    region_code: "{{ headscale_derp_region_code }}"
+    region_name: "{{ headscale_derp_region_name }}"
+    stun_listen_addr: "0.0.0.0:{{ headscale_derp_stun_port }}"
+    private_key_path: {{ headscale_derp_private_key_path }}
+    automatically_add_embedded_derp_region: true
+{% if headscale_derp_public_ipv4 | length > 0 %}
+    ipv4: "{{ headscale_derp_public_ipv4 }}"
+{% endif %}
+{% if headscale_derp_public_ipv6 | length > 0 %}
+    ipv6: "{{ headscale_derp_public_ipv6 }}"
+{% endif %}
 
-  urls:
-    - https://controlplane.tailscale.com/derpmap/default
+  urls: {{ headscale_derp_urls | to_json }}
   paths: []
   auto_update_enabled: true
   update_frequency: 24h

@@ -100,7 +100,7 @@ These stacks verify that roles work together as functional deployments:
 *   **NetBird VPN** ([example playbook](examples/NetBirdVPN.md))
     Self-hosted NetBird zero-trust VPN behind Traefik: combined management/signal/relay/STUN server plus web dashboard with automatic TLS, including the TLS reverse proxy for exposing internal services.
 *   **Headscale VPN** ([example playbook](examples/HeadscaleVPN.md))
-    Docker + Traefik + Headscale control plane with functional health, admin-auth, and CLI checks; embedded DERP/STUN configuration is tracked in [AGENTS_REPORTS.md](AGENTS_REPORTS.md).
+    Docker + Traefik + Headscale control plane with functional health, admin-auth, and CLI checks and embedded DERP/STUN configuration.
 *   **Full Infrastructure (composed example)** ([example playbook](examples/FullInfrastructure.md))
     Container Platform + Auth combined with OpenCPU; demonstrates how the base platform and service stacks compose into a complete deployment.
 *   **Django Web App** ([example playbook](examples/DjangoWebApp.md))

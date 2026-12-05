@@ -23,6 +23,13 @@
     group: "{{ dancer_user }}"
     mode: '0755'
 
+- name: Assert embedded DERP requires an HTTPS server URL
+  ansible.builtin.assert:
+    that:
+      - server_url is match('^https://')
+    fail_msg: "headscale_derp_enabled requires server_url to use https://"
+  when: headscale_derp_enabled | bool
+
 - name: Create Headscale configuration file
   template:
     src: config-{{ headscale.version }}.yaml.j2

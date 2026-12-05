@@ -54,8 +54,12 @@
       ansible.builtin.assert:
         that:
           - "'server_url: \"https://hs.test.example.com\"' in (hs_config.content | b64decode)"
+          - "'enabled: true' in (hs_config.content | b64decode)"
+          - "'region_id: 999' in (hs_config.content | b64decode)"
+          - "'stun_listen_addr: \"0.0.0.0:3478\"' in (hs_config.content | b64decode)"
+          - "'private_key_path: /var/lib/headscale/derp_server_private.key' in (hs_config.content | b64decode)"
           - "'https://controlplane.tailscale.com/derpmap/default' in (hs_config.content | b64decode)"
-        fail_msg: "Headscale configuration does not contain the expected server URL or public DERP map"
+        fail_msg: "Headscale configuration does not contain the expected server URL, embedded DERP, STUN, or public DERP map"
 
     - name: Check running containers
       ansible.builtin.command: docker ps --format '{% raw %}{{.Names}}{% endraw %}'
@@ -147,6 +151,111 @@
         that:
           - "'pass' in hs_health.content"
         fail_msg: "Headscale health endpoint did not report pass"
+
+    - name: Check embedded DERP probe through Traefik
+      ansible.builtin.uri:
+        url: https://127.0.0.1/derp/probe
+        headers:
+          Host: headscale-direct.test.example.com
+        validate_certs: false
+        status_code: 200
+      register: hs_derp_probe
+      retries: 30
+      delay: 2
+      until: hs_derp_probe.status == 200
+
+    - name: Check DERP relay endpoint through Traefik
+      ansible.builtin.uri:
+        url: https://127.0.0.1/derp
+        headers:
+          Host: headscale-direct.test.example.com
+        validate_certs: false
+        status_code: 426
+      register: hs_derp_endpoint
+      retries: 30
+      delay: 2
+      until: hs_derp_endpoint.status == 426
+
+    - name: Install STUN probe
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/files/stun_probe.py"
+        dest: /tmp/t4d-stun-probe.py
+        mode: '0755'
+
+    - name: Check embedded STUN through published UDP port
+      ansible.builtin.command:
+        cmd: python3 /tmp/t4d-stun-probe.py 127.0.0.1 3478
+      register: hs_stun
+      changed_when: false
+      retries: 30
+      delay: 2
+      until: hs_stun.rc == 0
+      failed_when: false
+
+    - name: Show Headscale STUN diagnostics
+      when: hs_stun.rc != 0
+      block:
+        - name: Read published Headscale UDP port
+          ansible.builtin.command:
+            cmd: docker port headscale 3478/udp
+          register: hs_stun_port
+          changed_when: false
+          failed_when: false
+
+        - name: Inspect Headscale port bindings
+          ansible.builtin.command:
+            cmd: docker inspect --format '{% raw %}{{json .NetworkSettings.Ports}}{% endraw %}' headscale
+          register: hs_port_bindings
+          changed_when: false
+          failed_when: false
+
+        - name: Read Headscale UDP sockets
+          ansible.builtin.command:
+            cmd: docker exec headscale cat /proc/net/udp
+          register: hs_udp_sockets
+          changed_when: false
+          failed_when: false
+
+        - name: Read Headscale container IP
+          ansible.builtin.command:
+            cmd: docker inspect --format '{% raw %}{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}{% endraw %}' headscale
+          register: hs_container_ip
+          changed_when: false
+          failed_when: false
+
+        - name: Probe STUN at the Headscale container IP
+          ansible.builtin.command:
+            cmd: python3 /tmp/t4d-stun-probe.py {{ hs_container_ip.stdout }} 3478
+          register: hs_stun_container
+          changed_when: false
+          failed_when: false
+          when: hs_container_ip.stdout | length > 0
+
+        - name: Read recent Headscale logs
+          ansible.builtin.command:
+            cmd: docker logs --tail 200 headscale
+          register: hs_logs
+          changed_when: false
+          failed_when: false
+
+        - name: Show Headscale STUN diagnostics
+          ansible.builtin.debug:
+            msg:
+              stun_exit: "{{ hs_stun.rc }}"
+              stun_stdout: "{{ hs_stun.stdout | default('') }}"
+              stun_stderr: "{{ hs_stun.stderr | default('') }}"
+              published_port: "{{ hs_stun_port.stdout | default(hs_stun_port.stderr | default('')) }}"
+              port_bindings: "{{ hs_port_bindings.stdout | default(hs_port_bindings.stderr | default('')) }}"
+              udp_sockets: "{{ hs_udp_sockets.stdout | default(hs_udp_sockets.stderr | default('')) }}"
+              container_ip: "{{ hs_container_ip.stdout | default('') }}"
+              container_stun: "{{ hs_stun_container | default('not run') }}"
+              headscale_logs: "{{ hs_logs.stdout | default(hs_logs.stderr | default('')) }}"
+
+    - name: Assert embedded STUN responds
+      ansible.builtin.assert:
+        that:
+          - hs_stun.rc == 0
+        fail_msg: "Embedded STUN did not respond; see diagnostics above."
 
     - name: Check admin endpoint without authentication
       ansible.builtin.uri:

@@ -41,6 +41,7 @@ provisioner:
         # headscale role
         headscale:
           version: "0.26.1"
+        headscale_derp_enabled: true
         server_url: "https://hs.test.example.com"
         prefixes_v4: "100.64.0.0/10"
         prefixes_v6: "fd7a:115c:a1e0::/48"
